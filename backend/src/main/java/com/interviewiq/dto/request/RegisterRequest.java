@@ -36,4 +36,5 @@ public class RegisterRequest {
     private String role;
     private String idCardPath;
     private String education;
+    private Long instituteId;
 }

@@ -1,16 +1,18 @@
 package com.interviewiq.config;
 
+import com.interviewiq.entity.AdminPrompt;
+import com.interviewiq.entity.AuditLog;
 import com.interviewiq.entity.Category;
+import com.interviewiq.entity.Institute;
+import com.interviewiq.entity.InterviewTemplate;
 import com.interviewiq.entity.Question;
 import com.interviewiq.entity.Role;
 import com.interviewiq.entity.Skill;
-import com.interviewiq.entity.User;
 import com.interviewiq.entity.SystemConfig;
-import com.interviewiq.entity.AuditLog;
-import com.interviewiq.entity.Violation;
-import com.interviewiq.entity.InterviewTemplate;
-import com.interviewiq.entity.AdminPrompt;
+import com.interviewiq.entity.User;
 import com.interviewiq.entity.UserFeedback;
+import com.interviewiq.entity.Violation;
+import com.interviewiq.repository.InstituteRepository;
 import com.interviewiq.repository.RoleRepository;
 import com.interviewiq.repository.UserRepository;
 import org.slf4j.Logger;
@@ -35,12 +37,44 @@ public class DataSeeder implements CommandLineRunner {
 
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
+    private final InstituteRepository instituteRepository;
     private final PasswordEncoder passwordEncoder;
     private final EntityManager entityManager;
 
     @Override
     @Transactional
     public void run(String... args) throws Exception {
+            // Seed Institutes
+            if (instituteRepository.count() == 0) {
+                List<Institute> institutes = List.of(
+                    Institute.builder().name("Indian Institute of Technology Bombay").code("IITB").city("Mumbai").state("Maharashtra").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Indian Institute of Technology Delhi").code("IITD").city("New Delhi").state("Delhi").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Indian Institute of Technology Madras").code("IITM").city("Chennai").state("Tamil Nadu").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Indian Institute of Technology Kanpur").code("IITK").city("Kanpur").state("Uttar Pradesh").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Indian Institute of Technology Kharagpur").code("IITKGP").city("Kharagpur").state("West Bengal").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Indian Institute of Technology Roorkee").code("IITR").city("Roorkee").state("Uttarakhand").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Indian Institute of Technology Guwahati").code("IITG").city("Guwahati").state("Assam").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Birla Institute of Technology and Science, Pilani").code("BITS").city("Pilani").state("Rajasthan").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("National Institute of Technology Tiruchirappalli").code("NITT").city("Tiruchirappalli").state("Tamil Nadu").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("National Institute of Technology Karnataka, Surathkal").code("NITK").city("Surathkal").state("Karnataka").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("International Institute of Information Technology Hyderabad").code("IIITH").city("Hyderabad").state("Telangana").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Delhi Technological University").code("DTU").city("New Delhi").state("Delhi").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Netaji Subhas University of Technology").code("NSUT").city("New Delhi").state("Delhi").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Vellore Institute of Technology").code("VIT").city("Vellore").state("Tamil Nadu").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Manipal Institute of Technology").code("MIT").city("Manipal").state("Karnataka").country("India").status("VERIFIED").build(),
+                    Institute.builder().name("Stanford University").code("STANFORD").city("Stanford").state("California").country("United States").status("VERIFIED").build(),
+                    Institute.builder().name("Massachusetts Institute of Technology").code("MIT-US").city("Cambridge").state("Massachusetts").country("United States").status("VERIFIED").build(),
+                    Institute.builder().name("University of California, Berkeley").code("UCB").city("Berkeley").state("California").country("United States").status("VERIFIED").build(),
+                    Institute.builder().name("Carnegie Mellon University").code("CMU").city("Pittsburgh").state("Pennsylvania").country("United States").status("VERIFIED").build(),
+                    Institute.builder().name("Harvard University").code("HARVARD").city("Cambridge").state("Massachusetts").country("United States").status("VERIFIED").build(),
+                    Institute.builder().name("University of Oxford").code("OXFORD").city("Oxford").state("Oxfordshire").country("United Kingdom").status("VERIFIED").build(),
+                    Institute.builder().name("University of Cambridge").code("CAMBRIDGE").city("Cambridge").state("Cambridgeshire").country("United Kingdom").status("VERIFIED").build(),
+                    Institute.builder().name("National University of Singapore").code("NUS").city("Singapore").state("Singapore").country("Singapore").status("VERIFIED").build()
+                );
+                instituteRepository.saveAll(institutes);
+                logger.info("Institutes seeded: {} entries", institutes.size());
+            }
+
             // Seed Roles
             List<String> rolesToSeed = List.of(
                 "ROLE_STUDENT", "ROLE_ADMIN", "ROLE_MENTOR",

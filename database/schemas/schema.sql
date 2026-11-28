@@ -10,6 +10,32 @@ CREATE TABLE IF NOT EXISTS roles (
     description VARCHAR(255)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 1.5. Institutes Table
+CREATE TABLE IF NOT EXISTS institutes (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(200) NOT NULL UNIQUE,
+    code VARCHAR(50) NULL,
+    city VARCHAR(100) NULL,
+    state VARCHAR(100) NULL,
+    country VARCHAR(100) NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'VERIFIED',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_institute_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 1.6. Institute Addition Requests Table
+CREATE TABLE IF NOT EXISTS institute_requests (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    institute_name VARCHAR(200) NOT NULL,
+    user_email VARCHAR(100) NULL,
+    city VARCHAR(100) NULL,
+    state VARCHAR(100) NULL,
+    country VARCHAR(100) NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_inst_req_name (institute_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 2. Users Table
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -20,6 +46,7 @@ CREATE TABLE IF NOT EXISTS users (
     avatar_url VARCHAR(255),
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     banned_until DATETIME NULL,
+    institute_id BIGINT NULL,
     education TEXT NULL,
     address VARCHAR(255) NULL,
     github_url VARCHAR(255) NULL,
@@ -28,7 +55,8 @@ CREATE TABLE IF NOT EXISTS users (
     id_card_path VARCHAR(255) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_user_email (email)
+    INDEX idx_user_email (email),
+    CONSTRAINT fk_users_institute FOREIGN KEY (institute_id) REFERENCES institutes(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. User Roles Association Table

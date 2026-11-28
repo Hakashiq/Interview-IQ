@@ -2,12 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
+import BrandLogo from '../components/common/BrandLogo';
 import {
   HiOutlineArrowRight, HiOutlineClock,
   HiOutlineCheckCircle, HiOutlineLightningBolt, HiOutlineSparkles,
   HiOutlineStop, HiOutlineMicrophone, HiOutlineChartBar,
   HiOutlineVideoCamera, HiOutlineExclamation, HiOutlineVolumeUp,
-  HiOutlineExclamationCircle
+  HiOutlineExclamationCircle, HiOutlineShieldCheck
 } from 'react-icons/hi';
 
 export default function InterviewSessionPage() {
@@ -225,9 +226,9 @@ export default function InterviewSessionPage() {
 
     if (currentViolation) {
       let msg = "";
-      if (currentViolation === "NO_FACE") msg = "Camera alert: No face detected. Remain in view.";
+      if (currentViolation === "NO_FACE") msg = "Camera alert: No face detected. Remain in frame.";
       else if (currentViolation === "MULTIPLE_FACES") msg = "Proctor warning: Multiple people detected in frame.";
-      else if (currentViolation === "LOOKING_AWAY") msg = "Attention alert: Maintain eye contact with the screen.";
+      else if (currentViolation === "LOOKING_AWAY") msg = "Attention alert: Maintain eye contact with screen.";
 
       setProctorWarning(msg);
 
@@ -563,16 +564,16 @@ export default function InterviewSessionPage() {
   if (cheated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FAFAFC] p-4">
-        <div className="bg-white border border-red-200 rounded-lg p-8 max-w-md w-full text-center shadow-xs">
-          <div className="w-12 h-12 rounded border border-red-200 bg-red-50 mx-auto flex items-center justify-center mb-4 text-red-600">
+        <div className="bg-white border border-red-200 rounded-2xl p-8 max-w-md w-full text-center shadow-card">
+          <div className="w-12 h-12 rounded-xl border border-red-200 bg-red-50 mx-auto flex items-center justify-center mb-4 text-red-600">
             <HiOutlineStop className="w-6 h-6" />
           </div>
-          <h1 className="text-lg font-semibold text-slate-900 mb-2">Session Terminated</h1>
+          <h1 className="text-lg font-bold text-slate-900 mb-2">Session Terminated</h1>
           <p className="text-slate-600 text-xs mb-4 leading-relaxed font-normal">
             Persistent proctoring or tab-focus violations exceeded the allowable threshold.
             This session has been recorded and closed.
           </p>
-          <div className="w-full bg-slate-100 h-1 rounded overflow-hidden">
+          <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
             <div className="h-full bg-red-600 w-full" />
           </div>
         </div>
@@ -586,7 +587,7 @@ export default function InterviewSessionPage() {
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="w-8 h-8 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
           <div>
-            <p className="text-slate-900 font-medium text-sm">Compiling evaluation report</p>
+            <p className="text-slate-900 font-semibold text-sm">Compiling evaluation report</p>
             <p className="text-slate-500 text-xs mt-0.5">Calculating 5-axis rubric metrics...</p>
           </div>
         </div>
@@ -604,23 +605,22 @@ export default function InterviewSessionPage() {
 
   return (
     <div className="min-h-screen bg-[#FAFAFC] flex flex-col font-sans text-slate-900 selection:bg-slate-200">
-      {/* Top Studio Header Bar */}
-      <header className="h-14 bg-white border-b border-slate-200/90 flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-30">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-slate-900 border border-slate-800 text-white flex items-center justify-center font-mono font-semibold text-xs">
-              IQ
-            </div>
+      
+      {/* Top Studio Header Bar (MeetingIQ Glassmorphic Style) */}
+      <header className="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/90 flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-30 shadow-xs">
+        <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size="sm" showWordmark={false} />
             <div>
-              <span className="text-xs font-semibold text-slate-900">Interview Stage</span>
+              <span className="text-xs font-bold text-slate-900 tracking-tight">Interview Studio</span>
             </div>
           </div>
-          <div className="h-3 w-px bg-slate-200 hidden sm:block" />
-          <div className="flex items-center gap-1.5">
-            <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100 border border-slate-200 text-slate-700">
+          <div className="h-3.5 w-px bg-slate-200 hidden sm:block" />
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slate-100 border border-slate-200/80 text-slate-800 font-medium">
               {interview?.jobRole}
             </span>
-            <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-50 border border-slate-200 text-slate-600">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slate-50 border border-slate-200/80 text-slate-600 uppercase">
               {interview?.difficulty}
             </span>
           </div>
@@ -628,25 +628,25 @@ export default function InterviewSessionPage() {
 
         <div className="flex items-center gap-3">
           {/* Warnings Counter */}
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-[11px] font-mono text-slate-700">
-            <span>STRIKES:</span>
-            <span className="font-semibold">{3 - warnings}/3</span>
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200/90 bg-slate-50 text-[11px] font-mono text-slate-700 font-medium">
+            <span className="text-slate-400">STRIKES:</span>
+            <span className="font-semibold text-slate-900">{3 - warnings}/3</span>
           </div>
 
           {/* Time Elapsed */}
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-700 font-mono text-[11px]">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-50 border border-slate-200/90 text-slate-800 font-mono text-[11px] font-medium">
             <HiOutlineClock className="w-3.5 h-3.5 text-slate-400" />
             <span className="tabular-nums">{formatTime(timeElapsed)}</span>
           </div>
 
-          {/* Progress */}
-          <div className="hidden md:flex items-center gap-2 pl-1">
+          {/* Progress Indicator */}
+          <div className="hidden md:flex items-center gap-2.5 pl-1">
             <span className="text-[11px] font-mono text-slate-500">
-              <strong className="text-slate-900">{currentIndex}</strong>/{totalQuestions}
+              <strong className="text-slate-900 font-bold">{currentIndex}</strong>/{totalQuestions}
             </span>
-            <div className="w-16 h-1 bg-slate-100 rounded overflow-hidden border border-slate-200">
+            <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80">
               <div
-                className="h-full bg-slate-900 transition-[width] duration-200"
+                className="h-full bg-slate-900 rounded-full transition-[width] duration-300"
                 style={{ width: `${(currentIndex / totalQuestions) * 100}%` }}
               />
             </div>
@@ -656,11 +656,11 @@ export default function InterviewSessionPage() {
           <button
             id="end-interview-btn"
             onClick={handleEndInterview}
-            className="text-xs py-1 px-2 text-slate-500 hover:text-red-600 border border-transparent hover:border-red-200 rounded transition-colors flex items-center gap-1"
+            className="text-xs py-1.5 px-3 text-slate-500 hover:text-red-600 rounded-full border border-slate-200/80 hover:border-red-200 hover:bg-red-50/50 transition-all flex items-center gap-1.5"
             title="Conclude current interview session"
           >
             <HiOutlineStop className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">End session</span>
+            <span className="hidden sm:inline font-medium">End session</span>
           </button>
         </div>
       </header>
@@ -670,47 +670,47 @@ export default function InterviewSessionPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           
           {/* Left Column: Question Prompt & Response Form */}
-          <div className="lg:col-span-8 space-y-4">
+          <div className="lg:col-span-8 space-y-5">
             
-            {/* Question Prompt Card */}
-            <div className="bg-white border border-slate-200/90 rounded-md p-5 shadow-xs relative">
+            {/* Question Prompt Bento Card */}
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card relative">
               <div className="flex items-center justify-between gap-4 mb-3">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <span className="font-mono text-xs font-bold text-slate-500 tracking-wider">
                     QUESTION {currentIndex} OF {totalQuestions}
                   </span>
                   {currentQuestion?.category && (
-                    <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100 border border-slate-200 text-slate-600">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slate-100 border border-slate-200 text-slate-700 font-medium">
                       {currentQuestion.category}
                     </span>
                   )}
                 </div>
                 <button
                   onClick={() => speakQuestion(currentQuestion?.questionText)}
-                  className={`text-xs px-2.5 py-1 rounded border flex items-center gap-1.5 transition-colors ${
+                  className={`text-xs px-3 py-1.5 rounded-full border flex items-center gap-1.5 transition-all font-medium ${
                     isAvatarSpeaking
-                      ? 'bg-slate-100 border-slate-300 text-slate-900 font-medium'
-                      : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-600'
+                      ? 'bg-blue-50 border-blue-200 text-blue-700 font-semibold shadow-xs'
+                      : 'bg-white border-slate-200/90 hover:bg-slate-50 text-slate-700'
                   }`}
                   title="Audio playback"
                 >
-                  <HiOutlineVolumeUp className="w-3.5 h-3.5 text-slate-500" />
-                  <span>{isAvatarSpeaking ? 'Speaking' : 'Listen'}</span>
+                  <HiOutlineVolumeUp className="w-3.5 h-3.5 text-blue-600" />
+                  <span>{isAvatarSpeaking ? 'Speaking...' : 'Listen'}</span>
                 </button>
               </div>
 
-              <h2 className="text-base sm:text-lg font-medium text-slate-900 leading-snug">
+              <h2 className="text-base sm:text-lg font-semibold text-slate-900 leading-snug">
                 {currentQuestion?.questionText || 'Loading question...'}
               </h2>
             </div>
 
             {/* Answer Input or Feedback View */}
             {!feedback ? (
-              <div className="bg-white border border-slate-200/90 rounded-md p-5 shadow-xs space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <label htmlFor="answer-textarea" className="text-xs font-semibold text-slate-900">
-                      Candidate response
+                      Candidate Response
                     </label>
                     <span className={`text-[11px] font-mono ${answer.length > 5000 ? 'text-rose-600 font-semibold' : 'text-slate-400'}`}>
                       ({answer.length} / 5,000 characters)
@@ -721,14 +721,14 @@ export default function InterviewSessionPage() {
                   <button
                     type="button"
                     onClick={toggleListening}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-medium transition-colors ${
+                    className={`flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium transition-all ${
                       isListening
-                        ? 'bg-red-50 border-red-200 text-red-700'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        ? 'bg-rose-50 border-rose-200 text-rose-700 font-semibold shadow-xs'
+                        : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <span className={`w-1.5 h-1.5 rounded-full ${isListening ? 'bg-red-600' : 'bg-slate-400'}`} />
-                    <span>{isListening ? 'Transcribing...' : 'Voice dictation'}</span>
+                    <span className={`w-2 h-2 rounded-full ${isListening ? 'bg-rose-600 animate-pulse' : 'bg-slate-400'}`} />
+                    <span>{isListening ? 'Transcribing...' : 'Voice Dictation'}</span>
                   </button>
                 </div>
 
@@ -744,21 +744,21 @@ export default function InterviewSessionPage() {
                     aria-invalid={!!inputError}
                     placeholder="Provide technical rationale, architecture tradeoffs, edge cases, and runtime complexity..."
                     rows={8}
-                    className={`w-full rounded p-3 font-mono text-xs placeholder-slate-400 focus:outline-none transition-colors leading-relaxed resize-y ${
+                    className={`w-full rounded-xl p-4 font-mono text-xs placeholder-slate-400 focus:outline-none transition-all leading-relaxed resize-y ${
                       inputError
                         ? 'bg-rose-50/20 border border-rose-300 text-rose-900 focus:border-rose-400 focus:bg-white'
                         : 'bg-slate-50/50 border border-slate-200 text-slate-900 focus:bg-white focus:border-slate-400'
                     }`}
                   />
                   {inputError && (
-                    <p className="text-xs text-rose-600 flex items-center gap-1 mt-1 font-medium">
+                    <p className="text-xs text-rose-600 flex items-center gap-1 mt-1.5 font-medium">
                       <HiOutlineExclamationCircle className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>{inputError}</span>
                     </p>
                   )}
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
                   <p className="text-[11px] text-slate-400 font-mono">
                     Cite algorithms, concurrency boundaries, and data structures.
                   </p>
@@ -766,7 +766,7 @@ export default function InterviewSessionPage() {
                     id="submit-answer-btn"
                     onClick={handleSubmitAnswer}
                     disabled={submitting || !answer.trim()}
-                    className="btn-primary w-full sm:w-auto px-4 py-2 flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-full sm:w-auto px-6 py-2.5 rounded-full text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 shadow-card hover:shadow-card-hover transition-all flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {submitting ? (
                       <>
@@ -774,22 +774,22 @@ export default function InterviewSessionPage() {
                         <span>Evaluating...</span>
                       </>
                     ) : (
-                      <span>Submit response</span>
+                      <span>Submit Response</span>
                     )}
                   </button>
                 </div>
               </div>
             ) : (
-              /* Post-Answer Evaluation Card */
-              <div className="bg-white border border-slate-200/90 rounded-md p-5 shadow-xs space-y-4">
+              /* Post-Answer Evaluation Card (MeetingIQ Bento) */
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card space-y-5">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-900">Answer Evaluation</h3>
-                    <p className="text-[11px] text-slate-500">Multidimensional score calibrated against benchmark rubric</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Multidimensional score calibrated against benchmark rubric</p>
                   </div>
                   <div className="text-right">
-                    <span className="text-[11px] text-slate-400 font-mono block">Overall</span>
-                    <span className="text-xl font-mono font-semibold text-slate-900 tabular-nums">
+                    <span className="text-[10px] text-slate-400 font-mono block">Overall</span>
+                    <span className="text-xl font-mono font-bold text-slate-900 tabular-nums">
                       {feedback.overallScore} / 10
                     </span>
                   </div>
@@ -803,8 +803,8 @@ export default function InterviewSessionPage() {
                     { label: 'Clarity', score: feedback.communication },
                     { label: 'Relevance', score: feedback.relevance },
                   ].map(({ label, score }) => (
-                    <div key={label} className="p-2.5 rounded border border-slate-200 bg-slate-50/60 text-center">
-                      <p className="text-base font-mono font-semibold text-slate-900 tabular-nums">
+                    <div key={label} className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 text-center">
+                      <p className="text-base font-mono font-bold text-slate-900 tabular-nums">
                         {score || 0}<span className="text-xs font-normal text-slate-400">/10</span>
                       </p>
                       <p className="text-[11px] text-slate-500 font-medium mt-0.5">{label}</p>
@@ -815,19 +815,19 @@ export default function InterviewSessionPage() {
                 {/* Strengths & Weaknesses */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {feedback.strengths && (
-                    <div className="p-3 rounded border border-slate-200 bg-slate-50/50 text-slate-800">
-                      <h4 className="text-[11px] font-mono text-slate-600 mb-1 flex items-center gap-1.5">
+                    <div className="p-4 rounded-xl border border-emerald-200/80 bg-emerald-50/40 text-slate-800">
+                      <h4 className="text-[11px] font-mono font-semibold text-emerald-800 mb-1 flex items-center gap-1.5">
                         <HiOutlineCheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                        Identified strengths
+                        Identified Strengths
                       </h4>
                       <p className="text-xs text-slate-700 leading-relaxed">{feedback.strengths}</p>
                     </div>
                   )}
                   {feedback.weaknesses && (
-                    <div className="p-3 rounded border border-slate-200 bg-slate-50/50 text-slate-800">
-                      <h4 className="text-[11px] font-mono text-slate-600 mb-1 flex items-center gap-1.5">
+                    <div className="p-4 rounded-xl border border-amber-200/80 bg-amber-50/40 text-slate-800">
+                      <h4 className="text-[11px] font-mono font-semibold text-amber-800 mb-1 flex items-center gap-1.5">
                         <HiOutlineExclamation className="w-3.5 h-3.5 text-amber-600" />
-                        Areas for revision
+                        Areas for Revision
                       </h4>
                       <p className="text-xs text-slate-700 leading-relaxed">{feedback.weaknesses}</p>
                     </div>
@@ -835,10 +835,10 @@ export default function InterviewSessionPage() {
                 </div>
 
                 {feedback.improvements && (
-                  <div className="p-3 rounded border border-slate-200 bg-slate-50/50 text-slate-800">
-                    <h4 className="text-[11px] font-mono text-slate-600 mb-1 flex items-center gap-1.5">
+                  <div className="p-4 rounded-xl border border-blue-200/80 bg-blue-50/40 text-slate-800">
+                    <h4 className="text-[11px] font-mono font-semibold text-blue-800 mb-1 flex items-center gap-1.5">
                       <HiOutlineLightningBolt className="w-3.5 h-3.5 text-blue-600" />
-                      Key concepts missed
+                      Key Concepts Missed
                     </h4>
                     <p className="text-xs text-slate-700 leading-relaxed">{feedback.improvements}</p>
                   </div>
@@ -848,13 +848,13 @@ export default function InterviewSessionPage() {
                 <button
                   id="next-question-btn"
                   onClick={handleNextQuestion}
-                  className="btn-primary w-full py-2 flex items-center justify-center gap-1.5 text-xs font-medium"
+                  className="w-full py-3 px-5 rounded-full text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 shadow-card hover:shadow-card-hover transition-all flex items-center justify-center gap-2"
                 >
                   {currentIndex >= totalQuestions ? (
-                    <span>Complete assessment &amp; generate report</span>
+                    <span>Complete Assessment &amp; Generate Report</span>
                   ) : (
                     <>
-                      <span>Proceed to next question</span>
+                      <span>Proceed to Next Question</span>
                       <HiOutlineArrowRight className="w-3.5 h-3.5" />
                     </>
                   )}
@@ -866,46 +866,46 @@ export default function InterviewSessionPage() {
           {/* Right Column: Voice Synthesizer HUD + Candidate Video */}
           <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
             
-            {/* Disciplined Voice Waveform HUD */}
-            <div className="bg-white border border-slate-200/90 rounded-md p-4 shadow-xs space-y-3">
+            {/* Voice Waveform HUD Card */}
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-3.5">
               <div className="flex items-center justify-between text-xs pb-1">
                 <span className="font-semibold text-slate-900">Audio Synthesizer</span>
-                <span className="font-mono text-[10px] text-slate-500 flex items-center gap-1">
-                  <span className={`w-1.5 h-1.5 rounded-full ${
-                    isAvatarSpeaking ? 'bg-blue-600' : 'bg-slate-300'
+                <span className="font-mono text-[10px] text-slate-500 flex items-center gap-1.5">
+                  <span className={`w-2 h-2 rounded-full ${
+                    isAvatarSpeaking ? 'bg-blue-600 animate-pulse' : 'bg-slate-300'
                   }`} />
                   {isAvatarSpeaking ? 'STREAMING' : 'IDLE'}
                 </span>
               </div>
 
-              {/* Discrete Sound Waveform Screen */}
-              <div className="bg-slate-900 rounded h-20 flex items-center justify-center gap-1 px-4 relative overflow-hidden">
+              {/* Sound Waveform Display */}
+              <div className="bg-slate-900 rounded-xl h-20 flex items-center justify-center gap-1 px-4 relative overflow-hidden shadow-inner">
                 {isAvatarSpeaking ? (
                   <>
-                    <div className="wave-bar w-1 rounded-sm bg-blue-500" style={{ animationDelay: '0.0s' }} />
-                    <div className="wave-bar w-1 rounded-sm bg-blue-400" style={{ animationDelay: '0.15s' }} />
-                    <div className="wave-bar w-1 rounded-sm bg-blue-500" style={{ animationDelay: '0.3s' }} />
-                    <div className="wave-bar w-1 rounded-sm bg-blue-400" style={{ animationDelay: '0.45s' }} />
-                    <div className="wave-bar w-1 rounded-sm bg-blue-500" style={{ animationDelay: '0.2s' }} />
-                    <div className="wave-bar w-1 rounded-sm bg-blue-400" style={{ animationDelay: '0.35s' }} />
-                    <div className="wave-bar w-1 rounded-sm bg-blue-500" style={{ animationDelay: '0.1s' }} />
-                    <div className="wave-bar w-1 rounded-sm bg-blue-400" style={{ animationDelay: '0.25s' }} />
+                    <div className="wave-bar w-1 rounded-full bg-blue-500" style={{ animationDelay: '0.0s' }} />
+                    <div className="wave-bar w-1 rounded-full bg-blue-400" style={{ animationDelay: '0.15s' }} />
+                    <div className="wave-bar w-1 rounded-full bg-blue-500" style={{ animationDelay: '0.3s' }} />
+                    <div className="wave-bar w-1 rounded-full bg-blue-400" style={{ animationDelay: '0.45s' }} />
+                    <div className="wave-bar w-1 rounded-full bg-blue-500" style={{ animationDelay: '0.2s' }} />
+                    <div className="wave-bar w-1 rounded-full bg-blue-400" style={{ animationDelay: '0.35s' }} />
+                    <div className="wave-bar w-1 rounded-full bg-blue-500" style={{ animationDelay: '0.1s' }} />
+                    <div className="wave-bar w-1 rounded-full bg-blue-400" style={{ animationDelay: '0.25s' }} />
                   </>
                 ) : (
                   <div className="flex items-center gap-1.5">
                     {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                      <div key={i} className="w-1 h-1 rounded-full bg-slate-700" />
+                      <div key={i} className="w-1.5 h-1.5 rounded-full bg-slate-700" />
                     ))}
                   </div>
                 )}
                 
-                <span className="absolute bottom-1.5 right-2 font-mono text-[9px] text-slate-500">
+                <span className="absolute bottom-2 right-2.5 font-mono text-[9px] text-slate-500">
                   {isAvatarSpeaking ? 'Web Speech PCM' : 'Standby'}
                 </span>
               </div>
 
               {/* Persona Metadata */}
-              <div className="pt-1">
+              <div className="pt-0.5">
                 <p className="text-xs font-semibold text-slate-900 leading-tight">{personaMeta.title}</p>
                 <p className="text-[11px] text-slate-500 mt-0.5 leading-tight">{personaMeta.subtitle}</p>
               </div>
@@ -913,29 +913,29 @@ export default function InterviewSessionPage() {
               <button
                 type="button"
                 onClick={() => speakQuestion(currentQuestion?.questionText)}
-                className="btn-secondary w-full text-xs py-1.5 flex items-center justify-center gap-1.5"
+                className="w-full text-xs py-2 px-3 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition-all flex items-center justify-center gap-1.5 shadow-xs"
               >
                 <HiOutlineVolumeUp className="w-3.5 h-3.5 text-slate-500" />
-                <span>Replay question</span>
+                <span>Replay Question</span>
               </button>
             </div>
 
-            {/* Candidate Video Feed */}
-            <div className="bg-white border border-slate-200/90 rounded-md p-3.5 shadow-xs space-y-2.5">
+            {/* Candidate Video Feed Card */}
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-900 flex items-center gap-1.5">
                   <HiOutlineVideoCamera className="w-3.5 h-3.5 text-slate-500" />
                   Candidate Feed
                 </span>
                 {webcamStream && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 border border-slate-200 text-slate-700 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center gap-1 font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     MONITORED
                   </span>
                 )}
               </div>
 
-              <div className="relative aspect-video rounded bg-slate-950 overflow-hidden border border-slate-200">
+              <div className="relative aspect-video rounded-xl bg-slate-950 overflow-hidden border border-slate-200 shadow-xs">
                 {webcamStream ? (
                   <>
                     <video
@@ -948,8 +948,8 @@ export default function InterviewSessionPage() {
 
                     {/* Proctor Alert Overlay */}
                     {proctorWarning && (
-                      <div className="absolute inset-0 bg-slate-950/80 flex items-center justify-center p-3 text-center z-20 border border-red-500">
-                        <div className="flex flex-col items-center gap-1">
+                      <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 text-center z-20 border-2 border-red-500/80">
+                        <div className="flex flex-col items-center gap-1.5">
                           <HiOutlineExclamation className="w-5 h-5 text-red-400" />
                           <p className="text-xs font-mono font-medium text-red-300">
                             {proctorWarning}
@@ -962,7 +962,7 @@ export default function InterviewSessionPage() {
                     )}
                   </>
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-center p-4 bg-slate-50 border border-dashed border-slate-200 rounded">
+                  <div className="w-full h-full flex flex-col items-center justify-center text-center p-4 bg-slate-50 border border-dashed border-slate-200 rounded-xl">
                     <HiOutlineExclamation className="w-4 h-4 text-slate-400 mb-1" />
                     <p className="text-xs font-medium text-slate-700">Camera Inactive</p>
                     <p className="text-[10px] text-slate-400 mt-0.5">
