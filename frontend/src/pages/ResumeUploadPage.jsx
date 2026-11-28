@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import AppLayout from '../components/layout/AppLayout';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
@@ -6,29 +6,106 @@ import {
   HiOutlineDocumentText, HiOutlineUpload, HiOutlineX,
   HiOutlineCheckCircle, HiOutlineLightningBolt, HiOutlineSparkles,
   HiOutlineChartBar, HiOutlineExclamationCircle, HiOutlineArrowUp,
-  HiOutlineArrowDown, HiOutlineBadgeCheck, HiOutlineClipboardCheck
+  HiOutlineArrowDown, HiOutlineBadgeCheck, HiOutlineClipboardCheck,
+  HiOutlineRefresh
 } from 'react-icons/hi';
+import { validateDocumentFile } from '../utils/validators';
 
 export default function ResumeUploadPage() {
   const [file, setFile] = useState(null);
+  const [fileError, setFileError] = useState('');
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [analysis, setAnalysis] = useState(null);
   const [selectedScore, setSelectedScore] = useState(null);
+  const [loadingLatest, setLoadingLatest] = useState(true);
+  const [reanalyzing, setReanalyzing] = useState(false);
   const fileInputRef = useRef(null);
+
+  const normalizeAnalysis = (data) => {
+    if (!data) return null;
+    const rawSkills = data.skills || data.extractedSkills || [];
+    const normalizedSkills = rawSkills
+      .map(s => (typeof s === 'string' ? s : s?.name || s?.skillName || ''))
+      .filter(Boolean);
+
+    let rawSuggestions = data.suggestions || [];
+    if ((!rawSuggestions || rawSuggestions.length === 0) && data.improvementSuggestions) {
+      try {
+        let parsed = data.improvementSuggestions;
+        if (typeof parsed === 'string') {
+          parsed = JSON.parse(parsed);
+          if (typeof parsed === 'string') {
+            parsed = JSON.parse(parsed);
+          }
+        }
+        if (Array.isArray(parsed)) {
+          rawSuggestions = parsed;
+        }
+      } catch (e) {
+        console.debug('Failed to parse fallback improvementSuggestions', e);
+      }
+    }
+
+    const normalizedSuggestions = rawSuggestions.map(s => {
+      if (typeof s === 'string') {
+        return { title: s, description: '', priority: 'medium' };
+      }
+      return {
+        title: s?.title || 'Recommendation',
+        description: s?.description || '',
+        priority: s?.priority || 'medium'
+      };
+    });
+
+    return {
+      ...data,
+      resumeScore: data.resumeScore ?? 75,
+      atsScore: data.atsScore ?? 80,
+      recruiterScore: data.recruiterScore ?? 75,
+      technicalDepthScore: data.technicalDepthScore ?? 70,
+      interviewReadinessScore: data.interviewReadinessScore ?? 75,
+      skills: normalizedSkills,
+      suggestions: normalizedSuggestions,
+    };
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchLatestResume = async () => {
+      try {
+        const response = await api.get('/resumes/latest');
+        if (response.data && isMounted) {
+          const norm = normalizeAnalysis(response.data);
+          setAnalysis(norm);
+          if (norm.fileName) {
+            setFile({ name: norm.fileName, size: 0, isSaved: true });
+          }
+        }
+      } catch (err) {
+        // 404 is normal when no resume has been uploaded yet
+      } finally {
+        if (isMounted) setLoadingLatest(false);
+      }
+    };
+    fetchLatestResume();
+    return () => { isMounted = false; };
+  }, []);
 
   const handleScoreClick = (type, title, value, description) => {
     setSelectedScore({ type, title, value, description });
   };
 
   const getSuggestionsForScore = (type, suggestions = []) => {
-    if (!suggestions) return [];
+    if (!suggestions || !Array.isArray(suggestions)) return [];
     if (type === 'overall') return suggestions;
 
     const categorized = suggestions.map(s => {
-      const t = (s.title || '').toLowerCase();
-      const d = (s.description || '').toLowerCase();
+      const title = typeof s === 'string' ? s : (s?.title || '');
+      const desc = typeof s === 'object' ? (s?.description || '') : '';
+      const t = title.toLowerCase();
+      const d = desc.toLowerCase();
 
       const isTech = t.includes('skill') || d.includes('skill') ||
                t.includes('tech') || d.includes('tech') ||
@@ -116,15 +193,16 @@ export default function ResumeUploadPage() {
   }, []);
 
   const validateFile = (file) => {
-    const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-    if (!validTypes.includes(file.type)) {
-      toast.error('Please upload a PDF or DOCX document');
+    const res = validateDocumentFile(file, {
+      maxSizeMB: 10,
+      allowedExtensions: ['.pdf', '.docx', '.doc']
+    });
+    if (!res.isValid) {
+      setFileError(res.error);
+      toast.error(res.error);
       return false;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('File size must be less than 10MB');
-      return false;
-    }
+    setFileError('');
     return true;
   };
 
@@ -132,14 +210,20 @@ export default function ResumeUploadPage() {
     const selectedFile = e.target.files?.[0];
     if (selectedFile && validateFile(selectedFile)) {
       setFile(selectedFile);
+      setFileError('');
     }
   };
 
   const handleUpload = async () => {
-    if (!file) return;
+    if (!file) {
+      setFileError('Please select a resume document first');
+      toast.error('Please select a resume file');
+      return;
+    }
 
     setUploading(true);
     setUploadProgress(0);
+    setFileError('');
 
     const formData = new FormData();
     formData.append('file', file);
@@ -148,13 +232,14 @@ export default function ResumeUploadPage() {
       const response = await api.post('/resumes/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         onUploadProgress: (progressEvent) => {
-          const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          const progress = Math.round((progressEvent.loaded * 100) / (progressEvent.total || 1));
           setUploadProgress(progress);
         },
       });
 
-      setAnalysis(response.data);
-      toast.success('Resume parsed and analyzed successfully ✨');
+      const norm = normalizeAnalysis(response.data);
+      setAnalysis(norm);
+      toast.success('Resume parsed and analyzed successfully');
     } catch (err) {
       const message = err.response?.data?.message || 'Failed to upload and analyze resume';
       toast.error(message);
@@ -163,8 +248,24 @@ export default function ResumeUploadPage() {
     }
   };
 
+  const handleReanalyze = async () => {
+    setReanalyzing(true);
+    try {
+      const response = await api.post('/resumes/latest/reanalyze');
+      const norm = normalizeAnalysis(response.data);
+      setAnalysis(norm);
+      toast.success('Resume re-analyzed with latest AI intelligence!');
+    } catch (err) {
+      const message = err.response?.data?.message || 'Failed to re-analyze resume';
+      toast.error(message);
+    } finally {
+      setReanalyzing(false);
+    }
+  };
+
   const removeFile = () => {
     setFile(null);
+    setFileError('');
     setAnalysis(null);
     setUploadProgress(0);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -210,12 +311,12 @@ export default function ResumeUploadPage() {
             
             {/* Upload Drop Zone Card */}
             <div
-              className={`bg-white border rounded-2xl p-6 sm:p-8 transition-all shadow-xs ${
+              className={`rounded-2xl p-6 sm:p-8 transition-all shadow-xs ${
                 dragActive
-                  ? 'border-blue-500 bg-blue-50/30'
+                  ? 'border-2 border-dashed border-blue-600 bg-blue-50/60 shadow-md'
                   : file
-                  ? 'border-slate-300'
-                  : 'border-slate-200/90 hover:border-slate-300'
+                  ? 'bg-white border border-slate-300'
+                  : 'bg-gradient-to-b from-white to-blue-50/25 border-2 border-dashed border-blue-200/90 hover:border-blue-400 hover:bg-blue-50/40'
               }`}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
@@ -225,7 +326,7 @@ export default function ResumeUploadPage() {
               {!file ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
                   <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 transition-all ${
-                    dragActive ? 'bg-blue-100 text-blue-700 scale-105' : 'bg-slate-100 text-slate-500'
+                    dragActive ? 'bg-blue-100 text-blue-700 scale-105' : 'bg-blue-50 border border-blue-200/80 text-blue-600 shadow-xs'
                   }`}>
                     <HiOutlineUpload className="w-8 h-8" />
                   </div>
@@ -238,16 +339,22 @@ export default function ResumeUploadPage() {
                   <button
                     id="resume-browse-btn"
                     onClick={() => fileInputRef.current?.click()}
-                    className="btn-secondary text-xs py-2 px-4 inline-flex items-center gap-1.5 shadow-xs"
+                    className="btn-primary text-xs py-2 px-4 inline-flex items-center gap-1.5 shadow-xs"
                   >
-                    <HiOutlineDocumentText className="w-4 h-4 text-slate-500" />
+                    <HiOutlineDocumentText className="w-4 h-4 text-white" />
                     <span>Select Document</span>
                   </button>
+                  {fileError && (
+                    <p className="mt-3 text-xs text-red-600 font-mono flex items-center gap-1.5">
+                      <HiOutlineExclamationCircle className="w-4 h-4 flex-shrink-0" />
+                      <span>{fileError}</span>
+                    </p>
+                  )}
                   <input
                     ref={fileInputRef}
                     id="resume-file-input"
                     type="file"
-                    accept=".pdf,.docx"
+                    accept=".pdf,.docx,.doc"
                     onChange={handleFileChange}
                     className="hidden"
                   />
@@ -312,17 +419,35 @@ export default function ResumeUploadPage() {
                   )}
 
                   {analysis && (
-                    <button
-                      onClick={removeFile}
-                      className="btn-secondary w-full py-2 flex items-center justify-center gap-2 text-xs"
-                    >
-                      <HiOutlineUpload className="w-3.5 h-3.5" />
-                      <span>Upload a Different Resume</span>
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <button
+                        onClick={handleReanalyze}
+                        disabled={reanalyzing}
+                        className="btn-primary flex-1 py-2 flex items-center justify-center gap-2 text-xs"
+                      >
+                        <HiOutlineRefresh className={`w-3.5 h-3.5 ${reanalyzing ? 'animate-spin' : ''}`} />
+                        <span>{reanalyzing ? 'Re-analyzing with AI...' : 'Re-Analyze with AI'}</span>
+                      </button>
+                      <button
+                        onClick={removeFile}
+                        className="btn-secondary flex-1 py-2 flex items-center justify-center gap-2 text-xs"
+                      >
+                        <HiOutlineUpload className="w-3.5 h-3.5" />
+                        <span>Upload Different Resume</span>
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
             </div>
+
+            {/* Initial Loading Indicator */}
+            {loadingLatest && !analysis && (
+              <div className="p-6 text-center bg-white border border-slate-200/80 rounded-2xl shadow-xs space-y-2.5 animate-pulse">
+                <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs text-slate-500 font-mono">Checking previously parsed documents & metrics...</p>
+              </div>
+            )}
 
             {/* Analysis Results View */}
             {analysis && (
@@ -390,14 +515,17 @@ export default function ResumeUploadPage() {
                       <span className="badge-neutral text-xs">{analysis.skills.length} detected</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      {analysis.skills.map((skill, i) => (
-                        <span
-                          key={i}
-                          className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200/80 text-xs font-mono text-slate-700"
-                        >
-                          {skill}
-                        </span>
-                      ))}
+                      {analysis.skills.map((skill, i) => {
+                        const skillName = typeof skill === 'string' ? skill : skill?.name || skill?.skillName || '';
+                        return (
+                          <span
+                            key={i}
+                            className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200/80 text-xs font-mono text-slate-700"
+                          >
+                            {skillName}
+                          </span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -410,35 +538,42 @@ export default function ResumeUploadPage() {
                       <h3 className="text-sm font-semibold text-slate-900">Recommended Enhancements</h3>
                     </div>
                     <div className="space-y-2.5">
-                      {analysis.suggestions.map((s, i) => (
-                        <div
-                          key={i}
-                          className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start gap-3"
-                        >
-                          <div className="mt-0.5 flex-shrink-0">
-                            {s.priority === 'high' ? (
-                              <span className="w-5 h-5 rounded-md bg-rose-100 text-rose-700 flex items-center justify-center text-xs font-bold">
-                                !
-                              </span>
-                            ) : s.priority === 'medium' ? (
-                              <span className="w-5 h-5 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-bold">
-                                ▲
-                              </span>
-                            ) : (
-                              <span className="w-5 h-5 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold">
-                                •
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-xs font-semibold text-slate-900">{s.title}</p>
-                              <span className="text-[10px] font-mono text-slate-400 uppercase">{s.priority} priority</span>
+                      {analysis.suggestions.map((s, i) => {
+                        const title = typeof s === 'string' ? s : s?.title || 'Recommendation';
+                        const description = typeof s === 'object' ? s?.description || '' : '';
+                        const priority = typeof s === 'object' ? s?.priority || 'medium' : 'medium';
+                        return (
+                          <div
+                            key={i}
+                            className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start gap-3"
+                          >
+                            <div className="mt-0.5 flex-shrink-0">
+                              {priority === 'high' ? (
+                                <span className="w-5 h-5 rounded-md bg-rose-100 text-rose-700 flex items-center justify-center text-xs font-bold">
+                                  !
+                                </span>
+                              ) : priority === 'medium' ? (
+                                <span className="w-5 h-5 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-bold">
+                                  ▲
+                                </span>
+                              ) : (
+                                <span className="w-5 h-5 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold">
+                                  •
+                                </span>
+                              )}
                             </div>
-                            <p className="text-xs text-slate-600 mt-1 leading-relaxed">{s.description}</p>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-xs font-semibold text-slate-900">{title}</p>
+                                <span className="text-[10px] font-mono text-slate-400 uppercase">{priority} priority</span>
+                              </div>
+                              {description && (
+                                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{description}</p>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -451,15 +586,32 @@ export default function ResumeUploadPage() {
                         <HiOutlineSparkles className="w-4 h-4 text-blue-600" />
                         <h3 className="text-sm font-semibold text-slate-900">Polished Resume Content</h3>
                       </div>
-                      <button
-                        onClick={() => {
-                          navigator.clipboard.writeText(analysis.finalResumeContent);
-                          toast.success('Clean text copied to clipboard 📋');
-                        }}
-                        className="btn-secondary text-xs py-1.5 px-3"
-                      >
-                        Copy Clean Text
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(analysis.finalResumeContent);
+                            toast.success('Clean text copied to clipboard 📋');
+                          }}
+                          className="btn-secondary text-xs py-1.5 px-3"
+                        >
+                          Copy Clean Text
+                        </button>
+                        <button
+                          onClick={() => {
+                            const blob = new Blob([analysis.finalResumeContent], { type: 'text/markdown' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `${analysis.fileName ? analysis.fileName.replace(/\.[^/.]+$/, "") : "resume"}_polished.md`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                            toast.success('Downloaded polished resume (.md) 📄');
+                          }}
+                          className="btn-secondary text-xs py-1.5 px-3"
+                        >
+                          Download .md
+                        </button>
+                      </div>
                     </div>
                     <pre className="p-4 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-800 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto">
                       {analysis.finalResumeContent}
@@ -541,12 +693,16 @@ export default function ResumeUploadPage() {
                 </h3>
                 {getSuggestionsForScore(selectedScore.type, analysis?.suggestions).length > 0 ? (
                   <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                    {getSuggestionsForScore(selectedScore.type, analysis?.suggestions).map((s, idx) => (
-                      <div key={idx} className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-                        <p className="font-semibold text-slate-900">{s.title}</p>
-                        <p className="text-slate-600 mt-0.5 leading-relaxed">{s.description}</p>
-                      </div>
-                    ))}
+                    {getSuggestionsForScore(selectedScore.type, analysis?.suggestions).map((s, idx) => {
+                      const title = typeof s === 'string' ? s : s?.title || 'Insight';
+                      const description = typeof s === 'object' ? s?.description || '' : '';
+                      return (
+                        <div key={idx} className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                          <p className="font-semibold text-slate-900">{title}</p>
+                          {description && <p className="text-slate-600 mt-0.5 leading-relaxed">{description}</p>}
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-center space-y-1">

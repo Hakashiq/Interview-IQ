@@ -2,12 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  HiOutlineSparkles, HiOutlineLightningBolt, HiOutlineVideoCamera,
-  HiOutlineDocumentText, HiOutlineChartBar, HiOutlineCheckCircle,
-  HiOutlineArrowRight, HiOutlineAcademicCap, HiOutlineShieldCheck,
-  HiOutlineMicrophone, HiOutlineChevronDown, HiOutlineClock,
-  HiOutlineBadgeCheck, HiOutlineUserGroup, HiOutlineLockClosed,
-  HiOutlineMenu, HiOutlineX
+  HiOutlineVideoCamera, HiOutlineDocumentText, HiOutlineChartBar,
+  HiOutlineArrowRight, HiOutlineShieldCheck, HiOutlineChevronDown,
+  HiOutlineLockClosed, HiOutlineMenu, HiOutlineX
 } from 'react-icons/hi';
 
 export default function HomePage() {
@@ -23,116 +20,122 @@ export default function HomePage() {
 
   const roleTracks = {
     sde: {
-      title: 'Software Development Engineer (SDE)',
-      skills: ['Java', 'Data Structures & Algorithms', 'System Design', 'OOP', 'SQL'],
-      sampleQuestion: 'Explain the internal working of HashMap in Java. How does it resolve hash collisions under heavy load?',
-      metrics: 'Evaluates time complexity, memory allocation, edge cases, and thread-safety considerations.'
+      title: 'Software Development Engineer',
+      level: 'Level II / Mid-Level',
+      skills: ['Java 21', 'Data structures', 'System design', 'OOP patterns', 'Concurrency'],
+      sampleQuestion: 'Explain the internal bucket expansion mechanism of HashMap in Java. How are hash collisions handled once treeification thresholds are met?',
+      metrics: 'Evaluates time complexity, memory allocation trade-offs, and thread safety.'
     },
     backend: {
-      title: 'Backend Engineer',
-      skills: ['Java 21', 'Spring Boot', 'REST APIs', 'MySQL / PostgreSQL', 'Redis Caching'],
-      sampleQuestion: 'How does Spring Boot auto-configuration work behind the scenes, and how do you customize bean creation?',
-      metrics: 'Evaluates architectural layering, transaction boundaries, connection pooling, and REST conventions.'
+      title: 'Backend Platform Engineer',
+      level: 'Mid-Senior',
+      skills: ['Distributed services', 'Spring Boot', 'PostgreSQL', 'Redis', 'Connection pooling'],
+      sampleQuestion: 'How does Spring Boot resolve bean dependency graphs at initialization, and how do you prevent circular dependencies across transaction boundaries?',
+      metrics: 'Evaluates architectural layering, isolation levels, and idempotency.'
     },
     fullstack: {
-      title: 'Full Stack Developer',
-      skills: ['React 19', 'JavaScript / TypeScript', 'Tailwind CSS', 'Node / Spring Boot', 'API Security'],
-      sampleQuestion: 'Describe how you manage state and authentication tokens in a React SPA communicating with secured backend endpoints.',
-      metrics: 'Evaluates frontend UX responsiveness, component isolation, state management, and end-to-end data flows.'
+      title: 'Full Stack Engineer',
+      level: 'Mid-Level',
+      skills: ['React 19', 'TypeScript', 'Tailwind CSS', 'REST / GraphQL', 'State management'],
+      sampleQuestion: 'Describe how you maintain client-side token refresh cycles in a single-page architecture without dropping active network requests.',
+      metrics: 'Evaluates component lifecycle, network resilience, and state boundary management.'
     },
     data: {
-      title: 'Data Engineer',
-      skills: ['SQL Optimization', 'DBMS Internals', 'ETL Pipelines', 'Distributed Systems', 'Python'],
-      sampleQuestion: 'Compare indexing strategies (B-Tree vs Hash vs Clustered) and explain how you would troubleshoot a slow query execution plan.',
-      metrics: 'Evaluates indexing cost, normalization tradeoffs, disk I/O, and query optimization patterns.'
+      title: 'Data & Pipeline Engineer',
+      level: 'Mid-Senior',
+      skills: ['SQL optimization', 'Query planning', 'Partitioning', 'Schema normalization', 'Python'],
+      sampleQuestion: 'Compare B-Tree and hash indexing performance under high-write workloads, and outline how you inspect slow execution plans in production.',
+      metrics: 'Evaluates I/O cost, index fragmentation, and execution bottlenecks.'
     }
   };
 
   const faqs = [
     {
-      q: 'How does the AI voice communication work without audio lag?',
-      a: 'InterviewIQ uses high-performance in-browser Web Speech APIs. The AI question text is converted into natural audio using Speech Synthesis with customized interviewer personas, while your voice response is transcribed in real-time via Speech Recognition. Only clean text is sent to the backend, eliminating audio upload lag.'
+      q: 'How does the voice interaction operate without latency?',
+      a: 'InterviewIQ runs speech processing entirely within the browser via Web Speech APIs. Synthesized questions are articulated locally, and candidate answers are transcribed in real time. Only verified text is submitted to the evaluation engine, avoiding multi-megabyte audio round-trips.'
     },
     {
-      q: 'Is my webcam video recorded or sent to a remote server?',
-      a: 'No. InterviewIQ runs Google MediaPipe FaceLandmarker directly inside your browser via WebAssembly (WASM). All face tracking, eye gaze estimation, and head orientation calculations occur locally on your machine. No video stream or webcam photos ever leave your computer.'
+      q: 'Is webcam footage uploaded or stored remotely?',
+      a: 'No. The proctoring engine loads Google MediaPipe FaceLandmarker via client-side WebAssembly (WASM). Landmark coordinates and gaze vectors are computed on your device and instantly discarded. Raw video frames never leave your browser.'
     },
     {
-      q: 'Can I generate interview questions tailored specifically to my own resume?',
-      a: 'Yes! Simply upload your resume (PDF or DOCX) in the Resume Analyzer. InterviewIQ extracts your technical skills, projects, and work experience, and can dynamically generate custom interview questions that target your specific background and target role.'
+      q: 'Can interview sessions target specific resumes?',
+      a: 'Yes. The resume parser analyzes PDF and DOCX files to extract technical competencies, project architectures, and tenure. Questions can be calibrated to target gaps or verify claims from your uploaded profile.'
     },
     {
-      q: 'How does the 5-pillar scoring system evaluate answers?',
-      a: 'Every answer is analyzed against the benchmark ideal answer across 5 concrete dimensions: Technical Accuracy, Completeness, Communication Clarity, Question Relevance, and Confidence. You receive both quantitative scores (1-10) and qualitative advice on strengths, weaknesses, and key concepts missed.'
+      q: 'What metrics constitute the 5-pillar evaluation?',
+      a: 'Every answer is scored against a calibrated reference model on five axes: Technical Accuracy, Completeness, Communication Clarity, Question Relevance, and Confidence. You receive both numerical scores and actionable remediation notes.'
     },
     {
-      q: 'What happens if I accidentally switch tabs during a proctored interview?',
-      a: 'InterviewIQ monitors focus using window blur and visibility change events. You are granted warning allowances with real-time alerts. If persistent proctoring violations or tab-switches are recorded beyond the warning threshold, the session is protected and flagged to uphold interview integrity.'
+      q: 'How are window blur and tab switching handled?',
+      a: 'Integrity checks listen for window blur and document visibility change events during proctored sessions. Allowances are provided for accidental clicks, followed by logged alerts if focus disruptions continue.'
     }
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-blue-100 selection:text-blue-900 relative overflow-x-hidden">
+    <div className="min-h-screen bg-[#FAFAFC] text-slate-900 selection:bg-blue-100 selection:text-blue-900 relative overflow-x-hidden">
+      
+      {/* Ambient Hero Gradient */}
+      <div className="absolute inset-0 top-0 h-[640px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(59,130,246,0.11),rgba(255,255,255,0))] pointer-events-none" />
 
       {/* Navigation Header */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           
           {/* Brand Logo */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center justify-center shadow-xs group-hover:bg-blue-700 transition-colors">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-mono text-xs font-semibold flex items-center justify-center flex-shrink-0 shadow-xs ring-1 ring-blue-500/20 group-hover:scale-105 transition-transform">
               IQ
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-display font-bold text-base text-slate-900 tracking-tight">InterviewIQ</span>
-                <span className="text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.2 rounded-full uppercase tracking-wider">
-                  AI Studio
+                <span className="font-semibold text-sm text-slate-900 tracking-tight leading-none">InterviewIQ</span>
+                <span className="text-[10px] font-mono text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded leading-none font-medium">
+                  v2.4
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 font-medium hidden sm:block">Intelligent Placement Simulation</p>
+              <p className="text-[11px] text-slate-500 mt-0.5 leading-none">Technical Screening Studio</p>
             </div>
           </Link>
 
           {/* Desktop Nav Links */}
-          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600">
-            <a href="#features" className="hover:text-blue-600 transition-colors">Features</a>
-            <a href="#how-it-works" className="hover:text-blue-600 transition-colors">How It Works</a>
-            <a href="#roles" className="hover:text-blue-600 transition-colors">Role Tracks</a>
-            <a href="#security" className="hover:text-blue-600 transition-colors">Integrity &amp; Privacy</a>
+          <nav className="hidden md:flex items-center gap-6 text-xs text-slate-600 font-medium">
+            <a href="#features" className="hover:text-blue-600 transition-colors">Capabilities</a>
+            <a href="#roles" className="hover:text-blue-600 transition-colors">Role tracks</a>
+            <a href="#security" className="hover:text-blue-600 transition-colors">Architecture</a>
             <a href="#faq" className="hover:text-blue-600 transition-colors">FAQ</a>
           </nav>
 
           {/* Header Action Buttons */}
           <div className="hidden md:flex items-center gap-3">
             {user ? (
-              <div className="flex items-center gap-3">
-                <Link to="/dashboard" className="btn-primary text-xs py-2 px-4 shadow-xs">
-                  Dashboard
+              <div className="flex items-center gap-2.5">
+                <Link to="/dashboard" className="btn-primary text-xs py-1.5 px-3">
+                  Open dashboard
                 </Link>
-                <button onClick={logout} className="btn-ghost text-xs py-2 px-3">
-                  Logout
+                <button onClick={logout} className="btn-ghost text-xs py-1.5 px-2.5">
+                  Sign out
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2.5">
-                <Link to="/login" className="btn-secondary text-xs py-2 px-3.5">
-                  Sign In
+              <div className="flex items-center gap-2">
+                <Link to="/login" className="btn-secondary text-xs py-1.5 px-3">
+                  Sign in
                 </Link>
-                <Link to="/register" className="btn-primary text-xs py-2 px-4 shadow-xs">
-                  Get Started Free
+                <Link to="/register" className="btn-primary text-xs py-1.5 px-3">
+                  Get started
                 </Link>
               </div>
             )}
           </div>
 
-          {/* Mobile Menu Hamburger Button */}
+          {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none"
+              className="p-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none border border-slate-200"
             >
-              {mobileMenuOpen ? <HiOutlineX className="w-6 h-6" /> : <HiOutlineMenu className="w-6 h-6" />}
+              {mobileMenuOpen ? <HiOutlineX className="w-5 h-5" /> : <HiOutlineMenu className="w-5 h-5" />}
             </button>
           </div>
 
@@ -140,24 +143,23 @@ export default function HomePage() {
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-5 space-y-3">
-            <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm font-medium text-slate-700">Features</a>
-            <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm font-medium text-slate-700">How It Works</a>
-            <a href="#roles" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm font-medium text-slate-700">Role Tracks</a>
-            <a href="#security" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm font-medium text-slate-700">Integrity &amp; Privacy</a>
-            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm font-medium text-slate-700">FAQ</a>
-            <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
+          <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-2 text-xs">
+            <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-slate-700">Capabilities</a>
+            <a href="#roles" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-slate-700">Role tracks</a>
+            <a href="#security" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-slate-700">Architecture</a>
+            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-slate-700">FAQ</a>
+            <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
               {user ? (
-                <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="btn-primary text-center w-full py-2.5">
-                  Go to Dashboard
+                <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="btn-primary text-center w-full py-2">
+                  Open dashboard
                 </Link>
               ) : (
                 <>
                   <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="btn-secondary text-center w-full py-2">
-                    Sign In
+                    Sign in
                   </Link>
-                  <Link to="/register" onClick={() => setMobileMenuOpen(false)} className="btn-primary text-center w-full py-2.5">
-                    Get Started Free
+                  <Link to="/register" onClick={() => setMobileMenuOpen(false)} className="btn-primary text-center w-full py-2">
+                    Get started
                   </Link>
                 </>
               )}
@@ -167,141 +169,242 @@ export default function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative pt-16 pb-20 md:pt-24 md:pb-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="text-center max-w-4xl mx-auto">
+      <section className="pt-16 pb-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto relative z-10">
+        <div className="max-w-3xl">
           
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-semibold mb-6 shadow-xs">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-blue-200/80 bg-blue-50/80 text-blue-700 text-[11px] font-mono mb-6 shadow-xs">
             <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
-            Next-Gen Placement Preparation Studio
+            PLACEMENT EVALUATION &amp; TECHNICAL SCREENING
           </div>
 
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-display font-extrabold text-slate-900 tracking-tight leading-tight mb-6">
-            Master Technical Interviews with{' '}
-            <span className="text-blue-600">Adaptive AI</span> &amp; Real-Time Proctoring
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold text-slate-900 tracking-tight leading-tight mb-4">
+            Technical interview simulation with real-time verification and rubric evaluation.
           </h1>
 
-          <p className="text-base sm:text-lg md:text-xl text-slate-600 font-normal max-w-2xl mx-auto leading-relaxed mb-10">
-            Practice realistic interviews with dynamic questions, instant voice dictation, client-side gaze verification, and comprehensive 5-pillar evaluation.
+          <p className="text-base text-slate-600 leading-relaxed mb-8 max-w-2xl font-normal">
+            Calibrated interview stages for software engineering tracks. Features local browser speech synthesis, MediaPipe WASM gaze tracking, and 5-axis scoring without server video transit.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
             {user ? (
-              <Link to="/dashboard" className="btn-primary text-sm py-3 px-6 shadow-sm flex items-center gap-2">
-                Launch Dashboard <HiOutlineArrowRight className="w-4 h-4" />
+              <Link to="/dashboard" className="btn-primary text-xs py-2 px-4 flex items-center gap-1.5 shadow-sm">
+                Go to candidate dashboard <HiOutlineArrowRight className="w-3.5 h-3.5" />
               </Link>
             ) : (
               <>
-                <Link to="/register" className="btn-primary text-sm py-3 px-6 shadow-sm flex items-center gap-2">
-                  <HiOutlineLightningBolt className="w-4 h-4" />
-                  Start Free Mock Interview
+                <Link to="/register" className="btn-primary text-xs py-2 px-4 flex items-center gap-1.5 shadow-sm">
+                  Start mock session <HiOutlineArrowRight className="w-3.5 h-3.5" />
                 </Link>
-                <Link to="/login" className="btn-secondary text-sm py-3 px-6 shadow-xs">
-                  Candidate Login
+                <Link to="/login" className="btn-secondary text-xs py-2 px-4">
+                  Candidate sign in
                 </Link>
               </>
             )}
-            <a href="#how-it-works" className="btn-ghost text-sm py-3 px-5 text-slate-600 hover:text-slate-900">
-              See How It Works
+            <a href="#roles" className="btn-ghost text-xs py-2 px-3">
+              Explore tracks
             </a>
           </div>
 
-          {/* Social Proof Stats */}
-          <div className="mt-14 pt-10 border-t border-slate-200/80 grid grid-cols-2 md:grid-cols-4 gap-6 max-w-3xl mx-auto">
-            <div>
-              <div className="text-2xl sm:text-3xl font-display font-bold text-slate-900">100+</div>
-              <div className="text-xs text-slate-500 font-medium mt-1">Mock Interviews Completed</div>
+        </div>
+
+        {/* Live Product Preview Stage */}
+        <div className="mt-12 border border-slate-200/90 rounded-xl bg-white shadow-card overflow-hidden">
+          
+          {/* Studio HUD Bar */}
+          <div className="bg-slate-900 border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-slate-300">
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                SESSION ACTIVE
+              </span>
+              <span className="text-slate-600">|</span>
+              <span className="text-slate-400">TRACK: <span className="text-blue-300 font-medium">SDE II (SYSTEM DESIGN)</span></span>
             </div>
-            <div>
-              <div className="text-2xl sm:text-3xl font-display font-bold text-blue-600">100%</div>
-              <div className="text-xs text-slate-500 font-medium mt-1">In-Browser Privacy (WASM)</div>
-            </div>
-            <div>
-              <div className="text-2xl sm:text-3xl font-display font-bold text-slate-900">5-Pillar</div>
-              <div className="text-xs text-slate-500 font-medium mt-1">Detailed Rubric Scoring</div>
-            </div>
-            <div>
-              <div className="text-2xl sm:text-3xl font-display font-bold text-emerald-600">&lt; 15ms</div>
-              <div className="text-xs text-slate-500 font-medium mt-1">Voice Recognition Latency</div>
+            <div className="flex items-center gap-4 text-slate-400 text-[11px]">
+              <span>PROCTORING: <span className="text-emerald-400 font-medium bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30">ONLINE (WASM)</span></span>
+              <span>TIME: <span className="text-white font-mono tabular-nums">00:14:32</span></span>
             </div>
           </div>
 
+          {/* Interactive Question Preview */}
+          <div className="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <div className="lg:col-span-2 space-y-4">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100 border border-slate-200 text-slate-700">
+                  QUESTION 03 / 05
+                </span>
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-blue-50 border border-blue-200 text-blue-700 font-medium">
+                  CONCURRENCY &amp; CACHING
+                </span>
+              </div>
+
+              <h2 className="text-base font-medium text-slate-900 leading-snug">
+                "Explain the internal bucket structure of HashMap in Java 8+. Under what exact load and collision conditions does treeification take place, and how does ConcurrentHashMap differ?"
+              </h2>
+
+              <div className="p-3.5 rounded-lg bg-blue-50/30 border border-blue-100/80 font-mono text-xs text-slate-700 leading-relaxed">
+                <div className="text-[11px] text-blue-600 mb-1 font-sans font-medium flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                  Live Candidate Response Stream:
+                </div>
+                "In Java 8, HashMap resolves collisions via a linked list. Once a single bucket's collision threshold exceeds 8 elements and the total table capacity is at least 64, it converts into a Red-Black Tree with O(log n) lookup..."
+              </div>
+            </div>
+
+            {/* Scorecard Mini Dossier */}
+            <div className="border-t lg:border-t-0 lg:border-l border-slate-100 lg:pl-6 space-y-3">
+              <div className="text-xs font-mono text-slate-500 flex items-center justify-between">
+                <span>REAL-TIME TELEMETRY</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              </div>
+              
+              <div className="space-y-2.5 text-xs">
+                <div>
+                  <div className="flex justify-between text-slate-600 text-[11px] mb-1">
+                    <span>Technical accuracy</span>
+                    <span className="font-mono text-emerald-700 font-semibold tabular-nums">8.8 / 10</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: '88%' }} />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-slate-600 text-[11px] mb-1">
+                    <span>Completeness</span>
+                    <span className="font-mono text-blue-700 font-semibold tabular-nums">8.2 / 10</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-blue-500 rounded-full" style={{ width: '82%' }} />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-slate-600 text-[11px] mb-1">
+                    <span>Clarity &amp; structure</span>
+                    <span className="font-mono text-indigo-700 font-semibold tabular-nums">9.1 / 10</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-indigo-500 rounded-full" style={{ width: '91%' }} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between font-mono">
+                <span className="text-slate-600">GAZE: <strong className="text-emerald-700 font-semibold">CENTERED (98%)</strong></span>
+                <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10px]">VERIFIED</span>
+              </div>
+            </div>
+
+          </div>
+
         </div>
+
+        {/* Quantified Metrics Bar with Differentiated Minimal Cards */}
+        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="card-blue p-4">
+            <div className="text-2xl font-bold font-mono text-blue-700 tabular-nums">100%</div>
+            <div className="text-xs text-slate-600 mt-1 font-medium">In-browser WASM proctoring</div>
+            <div className="text-[11px] text-blue-600/80 mt-0.5 font-mono">Zero video leakage</div>
+          </div>
+          <div className="card-emerald p-4">
+            <div className="text-2xl font-bold font-mono text-emerald-700 tabular-nums">5-Axis</div>
+            <div className="text-xs text-slate-600 mt-1 font-medium">Standardized answer rubric</div>
+            <div className="text-[11px] text-emerald-600/80 mt-0.5 font-mono">Multi-dimensional scoring</div>
+          </div>
+          <div className="card-violet p-4">
+            <div className="text-2xl font-bold font-mono text-purple-700 tabular-nums">&lt; 20ms</div>
+            <div className="text-xs text-slate-600 mt-1 font-medium">Local voice transcript turnaround</div>
+            <div className="text-[11px] text-purple-600/80 mt-0.5 font-mono">Web Speech synthesis</div>
+          </div>
+          <div className="card-amber p-4">
+            <div className="text-2xl font-bold font-mono text-amber-700 tabular-nums">0 Bytes</div>
+            <div className="text-xs text-slate-600 mt-1 font-medium">Webcam footage uploaded</div>
+            <div className="text-[11px] text-amber-600/80 mt-0.5 font-mono">Client-side privacy</div>
+          </div>
+        </div>
+
       </section>
 
-      {/* Feature Highlights Grid */}
-      <section id="features" className="py-20 bg-white border-y border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Capabilities Section */}
+      <section id="features" className="py-16 bg-white border-y border-slate-200/90">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-2">Core Capabilities</h2>
-            <p className="text-3xl sm:text-4xl font-display font-bold text-slate-900 tracking-tight">
-              Everything You Need to Ace Your Next Technical Round
+          <div className="max-w-2xl mb-12">
+            <span className="text-xs font-mono text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/80 inline-block mb-2 font-medium">
+              CAPABILITIES
+            </span>
+            <p className="text-2xl font-semibold text-slate-900 tracking-tight">
+              Screening infrastructure built for engineering accuracy.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             
-            {/* Feature 1 */}
-            <div className="p-6 rounded-2xl bg-slate-50/70 border border-slate-200 hover:border-slate-300 transition-all shadow-xs flex flex-col justify-between">
+            {/* Feature 1 - Blue Accent */}
+            <div className="card-blue p-5 flex flex-col justify-between">
               <div>
-                <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mb-5">
-                  <HiOutlineVideoCamera className="w-6 h-6" />
+                <div className="icon-box-blue mb-4">
+                  <HiOutlineVideoCamera className="w-4 h-4" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-2">Adaptive AI Interviews</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Dynamic technical questions generated by Google Gemini 2.0 tailored to your experience level and claimed skills.
+                <h3 className="text-sm font-semibold text-slate-900 mb-1.5">Adaptive questions</h3>
+                <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                  Google Gemini 2.0 calibrates question difficulty dynamically based on candidate background and previous answers.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-slate-200/60 text-[11px] font-semibold text-blue-600 flex items-center gap-1">
-                Natural Voice Synthesis <HiOutlineArrowRight className="w-3.5 h-3.5" />
+              <div className="mt-5 pt-3 border-t border-blue-100/70">
+                <span className="badge-info">Web Speech I/O</span>
               </div>
             </div>
 
-            {/* Feature 2 */}
-            <div className="p-6 rounded-2xl bg-slate-50/70 border border-slate-200 hover:border-slate-300 transition-all shadow-xs flex flex-col justify-between">
+            {/* Feature 2 - Emerald Accent */}
+            <div className="card-emerald p-5 flex flex-col justify-between">
               <div>
-                <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-5">
-                  <HiOutlineShieldCheck className="w-6 h-6" />
+                <div className="icon-box-emerald mb-4">
+                  <HiOutlineShieldCheck className="w-4 h-4" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-2">Client-Side Proctoring</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Real-time face presence, eye gaze tracking, and tab-focus monitoring using MediaPipe WASM. No video uploaded.
+                <h3 className="text-sm font-semibold text-slate-900 mb-1.5">Client-side proctoring</h3>
+                <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                  MediaPipe FaceLandmarker executes in browser WASM. Monitors face presence and eye gaze locally without video transfer.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-slate-200/60 text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
-                100% Air-Gapped Privacy <HiOutlineArrowRight className="w-3.5 h-3.5" />
+              <div className="mt-5 pt-3 border-t border-emerald-100/70">
+                <span className="badge-success">Air-gapped telemetry</span>
               </div>
             </div>
 
-            {/* Feature 3 */}
-            <div className="p-6 rounded-2xl bg-slate-50/70 border border-slate-200 hover:border-slate-300 transition-all shadow-xs flex flex-col justify-between">
+            {/* Feature 3 - Violet Accent */}
+            <div className="card-violet p-5 flex flex-col justify-between">
               <div>
-                <div className="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center mb-5">
-                  <HiOutlineDocumentText className="w-6 h-6" />
+                <div className="icon-box-violet mb-4">
+                  <HiOutlineDocumentText className="w-4 h-4" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-2">ATS Resume Intelligence</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Upload PDF or DOCX resumes to extract verified skills, audit keyword coverage, and generate targeted interview questions.
+                <h3 className="text-sm font-semibold text-slate-900 mb-1.5">Resume intelligence</h3>
+                <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                  Extracts verified skills, project technical stacks, and experience depth from PDF/DOCX files to generate targeted inquiries.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-slate-200/60 text-[11px] font-semibold text-purple-600 flex items-center gap-1">
-                5-Vector ATS Scoring <HiOutlineArrowRight className="w-3.5 h-3.5" />
+              <div className="mt-5 pt-3 border-t border-violet-100/70">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-purple-50 text-purple-700 border border-purple-200/80">
+                  PDF / DOCX ingestion
+                </span>
               </div>
             </div>
 
-            {/* Feature 4 */}
-            <div className="p-6 rounded-2xl bg-slate-50/70 border border-slate-200 hover:border-slate-300 transition-all shadow-xs flex flex-col justify-between">
+            {/* Feature 4 - Amber Accent */}
+            <div className="card-amber p-5 flex flex-col justify-between">
               <div>
-                <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-5">
-                  <HiOutlineChartBar className="w-6 h-6" />
+                <div className="icon-box-amber mb-4">
+                  <HiOutlineChartBar className="w-4 h-4" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-2">5-Pillar Scorecard</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Comprehensive performance feedback evaluating technical accuracy, completeness, communication, relevance, and confidence.
+                <h3 className="text-sm font-semibold text-slate-900 mb-1.5">5-axis evaluation</h3>
+                <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                  Scores answers across accuracy, completeness, clarity, relevance, and confidence with concrete remediation guidance.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-slate-200/60 text-[11px] font-semibold text-amber-600 flex items-center gap-1">
-                Actionable Remediation <HiOutlineArrowRight className="w-3.5 h-3.5" />
+              <div className="mt-5 pt-3 border-t border-amber-100/70">
+                <span className="badge-warning">Actionable rubric</span>
               </div>
             </div>
 
@@ -310,64 +413,69 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Role Tracks Showcase */}
-      <section id="roles" className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto text-center mb-12">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-2">Curriculum Roadmaps</h2>
-          <p className="text-3xl font-display font-bold text-slate-900 tracking-tight">
-            Role-Calibrated Interview Simulations
-          </p>
-          <p className="text-sm text-slate-500 mt-2">
-            Practice realistic questions targeted to specific software engineering tracks.
+      {/* Role Tracks */}
+      <section id="roles" className="py-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl mb-8">
+          <span className="text-xs font-mono text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/80 inline-block mb-2 font-medium">
+            ROLE TRACKS
+          </span>
+          <p className="text-2xl font-semibold text-slate-900 tracking-tight">
+            Role-calibrated engineering modules.
           </p>
         </div>
 
         {/* Track Selector Tabs */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
+        <div className="flex flex-wrap gap-2 mb-6">
           {Object.keys(roleTracks).map((key) => (
             <button
               key={key}
               onClick={() => setSelectedRoleTab(key)}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+              className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-all ${
                 selectedRoleTab === key
                   ? 'bg-blue-600 text-white shadow-xs'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:text-blue-700 hover:border-blue-200 hover:bg-blue-50/40'
               }`}
             >
-              {roleTracks[key].title.split(' (')[0]}
+              {roleTracks[key].title}
             </button>
           ))}
         </div>
 
         {/* Selected Track Details Card */}
-        <div className="max-w-4xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs">
-          <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-slate-100 gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs border-l-4 border-l-blue-600">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-4">
             <div>
-              <h3 className="text-xl font-bold text-slate-900">{roleTracks[selectedRoleTab].title}</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-semibold text-slate-900">{roleTracks[selectedRoleTab].title}</h3>
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-50 border border-blue-200/80 text-blue-700 font-medium">
+                  {roleTracks[selectedRoleTab].level}
+                </span>
+              </div>
               <p className="text-xs text-slate-500 mt-1">{roleTracks[selectedRoleTab].metrics}</p>
             </div>
-            <Link to="/interviews" className="btn-primary text-xs py-2 px-4 shadow-xs self-start md:self-auto">
-              Practice This Track
+            <Link to="/interviews" className="btn-primary text-xs py-1.5 px-3.5 self-start sm:self-auto shadow-xs">
+              Select track
             </Link>
           </div>
 
-          <div className="mt-6 space-y-4">
+          <div className="mt-5 space-y-4">
             <div>
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Required Competencies:</span>
-              <div className="flex flex-wrap gap-2 mt-2">
+              <span className="text-[11px] font-mono text-slate-400 block mb-2 font-medium">TARGET COMPETENCIES</span>
+              <div className="flex flex-wrap gap-1.5">
                 {roleTracks[selectedRoleTab].skills.map((skill, idx) => (
-                  <span key={idx} className="px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">
+                  <span key={idx} className="px-2.5 py-1 rounded bg-slate-50 border border-slate-200/90 text-xs font-mono text-slate-700 hover:border-blue-200 hover:bg-blue-50/40 hover:text-blue-800 transition-colors">
                     {skill}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider block mb-1">
-                Sample Live Question:
+            <div className="p-4 rounded-lg bg-gradient-to-r from-blue-50/40 via-indigo-50/20 to-white border border-blue-100/90">
+              <span className="text-[11px] font-mono text-blue-700 block mb-1 font-medium flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                SAMPLE STAGE QUESTION
               </span>
-              <p className="text-sm font-medium text-slate-800 italic">
+              <p className="text-xs font-medium text-slate-800 leading-relaxed">
                 "{roleTracks[selectedRoleTab].sampleQuestion}"
               </p>
             </div>
@@ -375,47 +483,49 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Security & In-Browser Privacy */}
-      <section id="security" className="py-20 bg-slate-900 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center mb-16">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-400 mb-2 block">Privacy First Architecture</span>
-            <h2 className="text-3xl sm:text-4xl font-display font-bold tracking-tight">
-              100% In-Browser Proctoring. Zero Video Recording.
+      {/* Security Architecture */}
+      <section id="security" className="py-16 bg-[#0b0f19] text-slate-200 border-y border-slate-800">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-12">
+            <span className="text-xs font-mono text-blue-400 bg-blue-950/80 px-2 py-0.5 rounded border border-blue-800/80 inline-block mb-2 font-medium">
+              SECURITY &amp; PRIVACY
+            </span>
+            <h2 className="text-2xl font-semibold tracking-tight text-white">
+              In-browser proctoring architecture.
             </h2>
-            <p className="text-sm text-slate-400 mt-3 leading-relaxed">
-              We engineered the proctoring pipeline to execute exclusively inside your browser's WebAssembly sandbox. Video streams never touch external network sockets.
+            <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+              Video streams and facial landmark detection execute strictly inside the client's WebAssembly sandbox. No raw image data is transmitted.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="p-6 rounded-2xl bg-slate-800/80 border border-slate-700">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center mb-4">
-                <HiOutlineVideoCamera className="w-5 h-5" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-blue-500/40 transition-colors">
+              <div className="w-9 h-9 rounded-lg border border-blue-800/80 bg-blue-950/80 text-blue-400 flex items-center justify-center mb-3.5 shadow-xs">
+                <HiOutlineVideoCamera className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-bold mb-2">MediaPipe WASM</h3>
+              <h3 className="text-sm font-semibold text-white mb-1.5">MediaPipe WASM</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                478 facial landmarks and gaze vectors are calculated at 60 FPS directly on your device GPU/CPU.
+                478 facial landmarks and gaze orientation vectors are evaluated locally at device display rate.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-slate-800/80 border border-slate-700">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
-                <HiOutlineLockClosed className="w-5 h-5" />
+            <div className="p-5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/40 transition-colors">
+              <div className="w-9 h-9 rounded-lg border border-emerald-800/80 bg-emerald-950/80 text-emerald-400 flex items-center justify-center mb-3.5 shadow-xs">
+                <HiOutlineLockClosed className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-bold mb-2">Zero Cloud Storage</h3>
+              <h3 className="text-sm font-semibold text-white mb-1.5">Zero cloud video</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Video frames are immediately discarded from browser memory after landmark detection. No video is uploaded or stored.
+                Frames are discarded immediately upon processing. No frames, clips, or screenshots are written to external disks.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-slate-800/80 border border-slate-700">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center mb-4">
-                <HiOutlineCheckCircle className="w-5 h-5" />
+            <div className="p-5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-indigo-500/40 transition-colors">
+              <div className="w-9 h-9 rounded-lg border border-indigo-800/80 bg-indigo-950/80 text-indigo-400 flex items-center justify-center mb-3.5 shadow-xs">
+                <HiOutlineShieldCheck className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-bold mb-2">Audited Integrity</h3>
+              <h3 className="text-sm font-semibold text-white mb-1.5">Integrity logs</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Window blur events and multi-face detections trigger fair candidate warnings to uphold exam authenticity.
+                Browser focus disruption and multiple-face flags generate client-side event logs to verify interview authenticity.
               </p>
             </div>
           </div>
@@ -423,26 +533,35 @@ export default function HomePage() {
       </section>
 
       {/* Accordion FAQ */}
-      <section id="faq" className="py-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-2">Got Questions?</h2>
-          <p className="text-3xl font-display font-bold text-slate-900 tracking-tight">
-            Frequently Asked Questions
+      <section id="faq" className="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-8">
+          <span className="text-xs font-mono text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/80 inline-block mb-2 font-medium">
+            FREQUENTLY ASKED QUESTIONS
+          </span>
+          <p className="text-2xl font-semibold text-slate-900 tracking-tight">
+            System operation and policies.
           </p>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {faqs.map((faq, idx) => (
-            <div key={idx} className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+            <div
+              key={idx}
+              className={`rounded-lg border transition-all ${
+                activeFaq === idx
+                  ? 'border-blue-200 bg-blue-50/20 shadow-xs'
+                  : 'bg-white border-slate-200 hover:border-slate-300'
+              }`}
+            >
               <button
                 onClick={() => toggleFaq(idx)}
-                className="w-full px-5 py-4 text-left flex items-center justify-between font-semibold text-sm text-slate-900 focus:outline-none"
+                className="w-full px-4 py-3.5 text-left flex items-center justify-between text-xs font-medium text-slate-900 focus:outline-none"
               >
-                <span>{faq.q}</span>
-                <HiOutlineChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${activeFaq === idx ? 'rotate-180 text-blue-600' : ''}`} />
+                <span className={activeFaq === idx ? 'text-blue-900 font-semibold' : 'text-slate-800'}>{faq.q}</span>
+                <HiOutlineChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${activeFaq === idx ? 'rotate-180 text-blue-600' : ''}`} />
               </button>
               {activeFaq === idx && (
-                <div className="px-5 pb-4 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+                <div className="px-4 pb-3.5 text-xs text-slate-600 leading-relaxed border-t border-blue-100/60 pt-2.5">
                   {faq.a}
                 </div>
               )}
@@ -452,29 +571,28 @@ export default function HomePage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+      <footer className="bg-white border-t border-slate-200 py-10 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-2.5">
+            <div className="w-6 h-6 rounded bg-slate-900 text-white font-mono text-[11px] font-semibold flex items-center justify-center">
               IQ
             </div>
             <div>
-              <span className="font-display font-bold text-sm text-slate-900">InterviewIQ</span>
-              <p className="text-xs text-slate-500">Autonomous Technical Mock Interviews &amp; Resume Intelligence</p>
+              <span className="font-semibold text-xs text-slate-900">InterviewIQ</span>
+              <span className="text-xs text-slate-500 ml-2">Technical Screening &amp; Verification Studio</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-xs text-slate-600 font-medium">
-            <a href="#features" className="hover:text-blue-600">Features</a>
-            <a href="#how-it-works" className="hover:text-blue-600">How It Works</a>
-            <a href="#roles" className="hover:text-blue-600">Roles</a>
-            <a href="#security" className="hover:text-blue-600">Security</a>
-            <a href="#faq" className="hover:text-blue-600">FAQ</a>
-            <Link to="/login" className="hover:text-blue-600">Sign In</Link>
+          <div className="flex flex-wrap items-center gap-5 text-xs text-slate-600">
+            <a href="#features" className="hover:text-slate-900">Capabilities</a>
+            <a href="#roles" className="hover:text-slate-900">Tracks</a>
+            <a href="#security" className="hover:text-slate-900">Architecture</a>
+            <a href="#faq" className="hover:text-slate-900">FAQ</a>
+            <Link to="/login" className="hover:text-slate-900">Sign in</Link>
           </div>
 
-          <p className="text-xs text-slate-400">
-            &copy; {new Date().getFullYear()} InterviewIQ. All rights reserved.
+          <p className="text-xs font-mono text-slate-400">
+            &copy; {new Date().getFullYear()} InterviewIQ
           </p>
         </div>
       </footer>

@@ -14,6 +14,7 @@ import {
   HiOutlineKey, HiOutlineExclamation
 } from 'react-icons/hi';
 import { validatePassword } from '../utils/passwordValidator';
+import { validateFullName, validatePhone, validateUrl } from '../utils/validators';
 import PasswordRequirementsList from '../components/common/PasswordRequirementsList';
 
 function ToggleSwitch({ enabled, onChange, label, description }) {
@@ -182,15 +183,41 @@ export default function SettingsPage() {
   // --- SAVE HANDLERS ---
   const handleSaveProfile = async (e) => {
     e.preventDefault();
+    const nameVal = validateFullName(profile.fullName);
+    if (!nameVal.isValid) {
+      toast.error(nameVal.error);
+      return;
+    }
+    const phoneVal = validatePhone(profile.phone);
+    if (!phoneVal.isValid) {
+      toast.error(phoneVal.error);
+      return;
+    }
+    const ghVal = validateUrl(profile.githubUrl, 'GitHub URL');
+    if (!ghVal.isValid) {
+      toast.error(ghVal.error);
+      return;
+    }
+    const liVal = validateUrl(profile.linkedinUrl, 'LinkedIn URL');
+    if (!liVal.isValid) {
+      toast.error(liVal.error);
+      return;
+    }
+    const lcVal = validateUrl(profile.leetcodeUrl, 'LeetCode URL');
+    if (!lcVal.isValid) {
+      toast.error(lcVal.error);
+      return;
+    }
+
     try {
       const res = await api.put('/users/profile', {
-        fullName: profile.fullName,
-        phone: profile.phone,
-        education: profile.education,
-        address: profile.address,
-        githubUrl: profile.githubUrl,
-        linkedinUrl: profile.linkedinUrl,
-        leetcodeUrl: profile.leetcodeUrl
+        fullName: profile.fullName.trim(),
+        phone: (profile.phone || '').trim(),
+        education: (profile.education || '').trim(),
+        address: (profile.address || '').trim(),
+        githubUrl: (profile.githubUrl || '').trim(),
+        linkedinUrl: (profile.linkedinUrl || '').trim(),
+        leetcodeUrl: (profile.leetcodeUrl || '').trim()
       });
       setProfile(prev => ({ ...prev, ...res.data }));
       
@@ -198,7 +225,7 @@ export default function SettingsPage() {
       storedUser.fullName = res.data.fullName;
       localStorage.setItem('user', JSON.stringify(storedUser));
       
-      toast.success('Profile details saved! 🎉');
+      toast.success('Profile details saved');
     } catch (err) {
       toast.error('Failed to save profile details');
     }
@@ -206,6 +233,21 @@ export default function SettingsPage() {
 
   const handleUpdatePassword = async (e) => {
     e.preventDefault();
+    if (!password.currentPassword) {
+      toast.error('Current password is required');
+      return;
+    }
+
+    if (!password.newPassword) {
+      toast.error('New password is required');
+      return;
+    }
+
+    if (password.newPassword === password.currentPassword) {
+      toast.error('New password must be different from current password');
+      return;
+    }
+
     if (password.newPassword !== password.confirmPassword) {
       toast.error('Passwords do not match');
       return;
@@ -223,7 +265,7 @@ export default function SettingsPage() {
         newPassword: password.newPassword
       });
       setPassword({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      toast.success('Password updated successfully! 🔒');
+      toast.success('Password updated successfully');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update password');
     }

@@ -8,9 +8,10 @@ import {
   HiOutlineShieldExclamation, HiOutlineUserRemove, HiOutlineUserAdd,
   HiOutlineSearch, HiOutlineFilter, HiOutlineShieldCheck,
   HiOutlineBan, HiOutlineRefresh, HiOutlineMail, HiOutlinePhone,
-  HiOutlineIdentification, HiOutlineX
+  HiOutlineIdentification, HiOutlineX, HiOutlineExclamationCircle
 } from 'react-icons/hi';
 import { validatePassword } from '../utils/passwordValidator';
+import { validateEmail, validateFullName, validatePhone } from '../utils/validators';
 import PasswordRequirementsList from '../components/common/PasswordRequirementsList';
 
 export default function AdminPage() {
@@ -28,6 +29,7 @@ export default function AdminPage() {
   // Add User Modal State
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedIdCard, setSelectedIdCard] = useState(null);
+  const [formErrors, setFormErrors] = useState({});
   const [newUserForm, setNewUserForm] = useState({
     fullName: '',
     email: '',
@@ -70,16 +72,44 @@ export default function AdminPage() {
   const handleAddUser = async (e) => {
     e.preventDefault();
 
+    const errors = {};
+    if (!newUserForm.fullName.trim()) {
+      errors.fullName = 'Full name is required.';
+    } else if (!validateFullName(newUserForm.fullName)) {
+      errors.fullName = 'Full name must be between 2 and 100 characters.';
+    }
+
+    if (!newUserForm.email.trim()) {
+      errors.email = 'Email address is required.';
+    } else if (!validateEmail(newUserForm.email)) {
+      errors.email = 'Please provide a valid email address.';
+    }
+
+    if (newUserForm.phone && !validatePhone(newUserForm.phone)) {
+      errors.phone = 'Please provide a valid phone number (7-15 digits).';
+    }
+
     const validation = validatePassword(newUserForm.password);
     if (!validation.isValid) {
-      toast.error(validation.message);
+      errors.password = validation.message;
+    }
+
+    if (newUserForm.role === 'ROLE_STUDENT' && !newUserForm.education?.trim()) {
+      errors.education = 'Education credentials are required for student accounts.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      toast.error(Object.values(errors)[0]);
       return;
     }
+    setFormErrors({});
 
     try {
       await api.post('/admin/users', newUserForm);
       toast.success('User account registered successfully ✨');
       setShowAddModal(false);
+      setFormErrors({});
       setNewUserForm({
         fullName: '',
         email: '',
@@ -482,7 +512,7 @@ export default function AdminPage() {
                   Register Candidate Account
                 </h3>
                 <button
-                  onClick={() => setShowAddModal(false)}
+                  onClick={() => { setShowAddModal(false); setFormErrors({}); }}
                   className="p-1 rounded-md text-slate-400 hover:text-slate-700"
                 >
                   <HiOutlineX className="w-5 h-5" />
@@ -497,9 +527,19 @@ export default function AdminPage() {
                     required
                     placeholder="Candidate name"
                     value={newUserForm.fullName}
-                    onChange={(e) => setNewUserForm({ ...newUserForm, fullName: e.target.value })}
-                    className="input-field"
+                    onChange={(e) => {
+                      setNewUserForm({ ...newUserForm, fullName: e.target.value });
+                      if (formErrors.fullName) setFormErrors(prev => ({ ...prev, fullName: null }));
+                    }}
+                    aria-invalid={!!formErrors.fullName}
+                    className={`input-field ${formErrors.fullName ? 'border-rose-300 bg-rose-50/20 text-rose-900 focus:border-rose-400' : ''}`}
                   />
+                  {formErrors.fullName && (
+                    <p className="text-[11px] text-rose-600 flex items-center gap-1 mt-1 font-medium">
+                      <HiOutlineExclamationCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>{formErrors.fullName}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -509,9 +549,19 @@ export default function AdminPage() {
                     required
                     placeholder="candidate@domain.com"
                     value={newUserForm.email}
-                    onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                    className="input-field"
+                    onChange={(e) => {
+                      setNewUserForm({ ...newUserForm, email: e.target.value });
+                      if (formErrors.email) setFormErrors(prev => ({ ...prev, email: null }));
+                    }}
+                    aria-invalid={!!formErrors.email}
+                    className={`input-field ${formErrors.email ? 'border-rose-300 bg-rose-50/20 text-rose-900 focus:border-rose-400' : ''}`}
                   />
+                  {formErrors.email && (
+                    <p className="text-[11px] text-rose-600 flex items-center gap-1 mt-1 font-medium">
+                      <HiOutlineExclamationCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>{formErrors.email}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -520,9 +570,19 @@ export default function AdminPage() {
                     type="text"
                     placeholder="+91 9876543210"
                     value={newUserForm.phone}
-                    onChange={(e) => setNewUserForm({ ...newUserForm, phone: e.target.value })}
-                    className="input-field"
+                    onChange={(e) => {
+                      setNewUserForm({ ...newUserForm, phone: e.target.value });
+                      if (formErrors.phone) setFormErrors(prev => ({ ...prev, phone: null }));
+                    }}
+                    aria-invalid={!!formErrors.phone}
+                    className={`input-field ${formErrors.phone ? 'border-rose-300 bg-rose-50/20 text-rose-900 focus:border-rose-400' : ''}`}
                   />
+                  {formErrors.phone && (
+                    <p className="text-[11px] text-rose-600 flex items-center gap-1 mt-1 font-medium">
+                      <HiOutlineExclamationCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>{formErrors.phone}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -532,23 +592,45 @@ export default function AdminPage() {
                     required
                     placeholder="Min 8 chars, 1 upper, 1 lower, 1 num, 1 spl"
                     value={newUserForm.password}
-                    onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
-                    className="input-field font-mono"
+                    onChange={(e) => {
+                      setNewUserForm({ ...newUserForm, password: e.target.value });
+                      if (formErrors.password) setFormErrors(prev => ({ ...prev, password: null }));
+                    }}
+                    aria-invalid={!!formErrors.password}
+                    className={`input-field font-mono ${formErrors.password ? 'border-rose-300 bg-rose-50/20 text-rose-900 focus:border-rose-400' : ''}`}
                   />
+                  {formErrors.password && (
+                    <p className="text-[11px] text-rose-600 flex items-center gap-1 mt-1 font-medium">
+                      <HiOutlineExclamationCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>{formErrors.password}</span>
+                    </p>
+                  )}
                   {newUserForm.password && (
                     <PasswordRequirementsList password={newUserForm.password} />
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Education Credentials</label>
+                  <label className="block text-slate-600 font-semibold mb-1">
+                    Education Credentials {newUserForm.role === 'ROLE_STUDENT' && <span className="text-rose-500">*</span>}
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. B.Tech Computer Science"
                     value={newUserForm.education}
-                    onChange={(e) => setNewUserForm({ ...newUserForm, education: e.target.value })}
-                    className="input-field"
+                    onChange={(e) => {
+                      setNewUserForm({ ...newUserForm, education: e.target.value });
+                      if (formErrors.education) setFormErrors(prev => ({ ...prev, education: null }));
+                    }}
+                    aria-invalid={!!formErrors.education}
+                    className={`input-field ${formErrors.education ? 'border-rose-300 bg-rose-50/20 text-rose-900 focus:border-rose-400' : ''}`}
                   />
+                  {formErrors.education && (
+                    <p className="text-[11px] text-rose-600 flex items-center gap-1 mt-1 font-medium">
+                      <HiOutlineExclamationCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>{formErrors.education}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -567,7 +649,7 @@ export default function AdminPage() {
                 <div className="pt-2 flex justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setShowAddModal(false)}
+                    onClick={() => { setShowAddModal(false); setFormErrors({}); }}
                     className="btn-secondary text-xs py-1.5 px-3"
                   >
                     Cancel

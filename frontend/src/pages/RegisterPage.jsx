@@ -5,29 +5,111 @@ import toast from 'react-hot-toast';
 import {
   HiOutlineMail, HiOutlineLockClosed, HiOutlineEye, HiOutlineEyeOff,
   HiOutlineUser, HiOutlinePhone, HiOutlineIdentification, HiOutlineAcademicCap,
-  HiOutlineSparkles, HiOutlineCheckCircle, HiOutlineX
+  HiOutlineCheckCircle, HiOutlineX, HiOutlineExclamationCircle
 } from 'react-icons/hi';
-import ParticleBackground from '../components/layout/ParticleBackground';
-import api, { getServerBaseUrl } from '../api/axios';
+import api from '../api/axios';
 import { validatePassword, getPasswordStrength } from '../utils/passwordValidator';
+import {
+  validateEmail,
+  validateFullName,
+  validatePhone,
+  validateDocumentFile
+} from '../utils/validators';
 import PasswordRequirementsList from '../components/common/PasswordRequirementsList';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
-    fullName: '', email: '', password: '', confirmPassword: '', phone: '', role: 'STUDENT', education: ''
+    fullName: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    phone: '',
+    role: 'STUDENT',
+    education: ''
   });
   const [idCardPath, setIdCardPath] = useState('');
   const [uploadingId, setUploadingId] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
   const { register } = useAuth();
 
+  const validateField = (name, value) => {
+    switch (name) {
+      case 'fullName':
+        return validateFullName(value).error;
+      case 'email':
+        return validateEmail(value).error;
+      case 'phone':
+        return validatePhone(value).error;
+      case 'education':
+        if (!value.trim()) return 'Educational institution or degree is required';
+        if (value.trim().length < 2) return 'Institution name must be at least 2 characters';
+        return '';
+      case 'password': {
+        const res = validatePassword(value);
+        return res.isValid ? '' : res.message;
+      }
+      case 'confirmPassword':
+        if (!value) return 'Please confirm your password';
+        if (value !== formData.password) return 'Passwords do not match';
+        return '';
+      default:
+        return '';
+    }
+  };
+
+  const validateAll = () => {
+    const newErrors = {
+      fullName: validateField('fullName', formData.fullName),
+      email: validateField('email', formData.email),
+      phone: validateField('phone', formData.phone),
+      education: validateField('education', formData.education),
+      password: validateField('password', formData.password),
+      confirmPassword: validateField('confirmPassword', formData.confirmPassword)
+    };
+
+    setErrors(newErrors);
+    return !Object.values(newErrors).some(err => err);
+  };
+
+  const handleBlur = (field) => {
+    setTouched(prev => ({ ...prev, [field]: true }));
+    const errorMsg = validateField(field, formData[field]);
+    setErrors(prev => ({ ...prev, [field]: errorMsg }));
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+
+    if (touched[name]) {
+      const errorMsg = validateField(name, value);
+      setErrors(prev => ({ ...prev, [name]: errorMsg }));
+    }
+
+    // Dynamic cross-validation for confirmPassword when password changes
+    if (name === 'password' && touched.confirmPassword) {
+      if (formData.confirmPassword && formData.confirmPassword !== value) {
+        setErrors(prev => ({ ...prev, confirmPassword: 'Passwords do not match' }));
+      } else if (formData.confirmPassword) {
+        setErrors(prev => ({ ...prev, confirmPassword: '' }));
+      }
+    }
+  };
+
   const handleIdCardUpload = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('File size exceeds 10MB limit');
+    const fileValidation = validateDocumentFile(file, {
+      maxSizeMB: 10,
+      allowedExtensions: ['.pdf', '.docx', '.doc', '.jpg', '.jpeg', '.png']
+    });
+
+    if (!fileValidation.isValid) {
+      toast.error(fileValidation.error);
       return;
     }
 
@@ -37,51 +119,46 @@ export default function RegisterPage() {
     setUploadingId(true);
     try {
       const res = await api.post('/auth/register/id-card', fileData, {
-        headers: {
-          'Content-Type': undefined,
-        },
+        headers: { 'Content-Type': undefined },
       });
       setIdCardPath(res.data.idCardPath);
-      toast.success('Document uploaded successfully ✨');
+      toast.success('Credential document uploaded');
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to upload document. You can still create your account without it.';
+      const msg = err.response?.data?.message || 'Failed to upload document. You can still register without it.';
       toast.error(msg);
-      console.error(err);
     } finally {
       setUploadingId(false);
     }
   };
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setTouched({
+      fullName: true,
+      email: true,
+      phone: true,
+      education: true,
+      password: true,
+      confirmPassword: true
+    });
 
-    if (formData.password !== formData.confirmPassword) {
-      toast.error('Passwords do not match');
-      return;
-    }
-
-    const validation = validatePassword(formData.password);
-    if (!validation.isValid) {
-      toast.error(validation.message);
+    if (!validateAll()) {
+      toast.error('Please resolve the highlighted errors before submitting');
       return;
     }
 
     setLoading(true);
     try {
       await register(
-        formData.fullName,
-        formData.email,
+        formData.fullName.trim(),
+        formData.email.trim(),
         formData.password,
-        formData.phone,
+        formData.phone.trim(),
         formData.role,
         idCardPath || null,
-        formData.education
+        formData.education.trim()
       );
-      toast.success('Account created! Welcome to InterviewIQ 🚀');
+      toast.success('Registration successful. Welcome to InterviewIQ.');
     } catch (err) {
       const message = err.response?.data?.message || 'Registration failed';
       toast.error(message);
@@ -93,270 +170,346 @@ export default function RegisterPage() {
   const strength = getPasswordStrength(formData.password);
 
   return (
-    <div className="min-h-screen bg-porcelain-50 flex items-center justify-center relative overflow-hidden py-12 px-4 selection:bg-blue-100 selection:text-blue-900">
-      <ParticleBackground />
+    <div className="min-h-screen bg-[#FAFAFC] flex items-center justify-center py-12 px-4 selection:bg-blue-100 relative overflow-hidden">
+      
+      {/* Ambient Glow */}
+      <div className="absolute inset-0 top-0 h-[520px] bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(59,130,246,0.1),rgba(255,255,255,0))] pointer-events-none" />
 
-      <div className="relative z-10 w-full max-w-lg animate-fade-in">
+      <div className="w-full max-w-md animate-fade-in space-y-6 relative z-10">
         
         {/* Header */}
-        <div className="text-center mb-8">
-          <Link to="/" className="inline-flex flex-col items-center group">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-600 group-hover:bg-blue-700 text-white font-bold text-base shadow-xs mb-3 transition-colors">
+        <div className="text-center space-y-1">
+          <Link to="/" className="inline-flex items-center gap-2 mb-2 group">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 border border-blue-500/20 text-white font-mono text-xs font-semibold flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
               IQ
             </div>
-            <h1 className="text-2xl font-display font-bold text-slate-900 tracking-tight group-hover:text-blue-600 transition-colors">
-              InterviewIQ
-            </h1>
+            <span className="font-semibold text-base text-slate-900 tracking-tight">InterviewIQ</span>
           </Link>
-          <p className="text-xs text-slate-500 mt-1">
-            Join InterviewIQ to practice with AI proctored mock interview sessions
-          </p>
+          <h1 className="text-lg font-semibold text-slate-900">Create candidate account</h1>
+          <p className="text-xs text-slate-500">Register for adaptive placement simulation and proctored testing</p>
         </div>
 
         {/* Card */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-7 sm:p-8 shadow-subtle space-y-5">
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="bg-white border border-slate-200/90 rounded-xl p-6 sm:p-7 shadow-card space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             
             {/* Role Selection */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Account Role
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Account role
               </label>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, role: 'STUDENT' })}
-                  className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-all flex flex-col items-center gap-0.5 ${
+                  onClick={() => setFormData(prev => ({ ...prev, role: 'STUDENT' }))}
+                  className={`py-2 px-3 rounded-lg border text-xs font-medium transition-all flex flex-col items-center gap-0.5 ${
                     formData.role === 'STUDENT'
-                      ? 'border-blue-600 bg-blue-50/60 text-blue-900 ring-1 ring-blue-600/30'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                      ? 'border-blue-600 bg-blue-50/60 text-blue-900 ring-1 ring-blue-500/20 shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50/20'
                   }`}
                 >
-                  <span className="font-bold">Student Candidate</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Prepare for placement rounds</span>
+                  <span className="font-semibold">Student candidate</span>
+                  <span className="text-[10px] text-slate-500 font-normal">Placement prep</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, role: 'MENTOR' })}
-                  className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-all flex flex-col items-center gap-0.5 ${
+                  onClick={() => setFormData(prev => ({ ...prev, role: 'MENTOR' }))}
+                  className={`py-2 px-3 rounded-lg border text-xs font-medium transition-all flex flex-col items-center gap-0.5 ${
                     formData.role === 'MENTOR'
-                      ? 'border-blue-600 bg-blue-50/60 text-blue-900 ring-1 ring-blue-600/30'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                      ? 'border-indigo-600 bg-indigo-50/60 text-indigo-900 ring-1 ring-indigo-500/20 shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:bg-indigo-50/20'
                   }`}
                 >
-                  <span className="font-bold">Mentor / Evaluator</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Review cohort integrity</span>
+                  <span className="font-semibold">Mentor / Evaluator</span>
+                  <span className="text-[10px] text-slate-500 font-normal">Cohort audit</span>
                 </button>
               </div>
             </div>
 
             {/* Full Name */}
             <div>
-              <label htmlFor="reg-name" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Full Name
+              <label htmlFor="reg-name" className="block text-xs font-medium text-slate-700 mb-1">
+                Full name <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <HiOutlineUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                 <input
                   id="reg-name"
                   type="text"
                   name="fullName"
                   value={formData.fullName}
                   onChange={handleChange}
-                  placeholder="e.g. Alex Morgan"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100/60 outline-none transition-all"
+                  onBlur={() => handleBlur('fullName')}
+                  placeholder="Alex Morgan"
+                  autoComplete="name"
+                  aria-invalid={!!(touched.fullName && errors.fullName)}
+                  aria-describedby={errors.fullName ? 'reg-name-error' : undefined}
+                  className={`w-full pl-8 pr-3 py-1.5 rounded border text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-colors ${
+                    touched.fullName && errors.fullName
+                      ? 'border-red-500 bg-red-50/20 focus:border-red-500'
+                      : 'border-slate-200 bg-white focus:border-slate-400'
+                  }`}
                   required
                 />
               </div>
+              {touched.fullName && errors.fullName && (
+                <p id="reg-name-error" className="mt-1 text-[11px] text-red-600 flex items-center gap-1 font-mono">
+                  <HiOutlineExclamationCircle className="w-3 h-3 flex-shrink-0" />
+                  <span>{errors.fullName}</span>
+                </p>
+              )}
             </div>
 
-            {/* Email & Phone in 2 Columns */}
+            {/* Email & Phone */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="reg-email" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Email Address
+                <label htmlFor="reg-email" className="block text-xs font-medium text-slate-700 mb-1">
+                  Email address <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <HiOutlineMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                  <HiOutlineMail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                   <input
                     id="reg-email"
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
+                    onBlur={() => handleBlur('email')}
                     placeholder="alex@domain.com"
-                    className="w-full pl-10 pr-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100/60 outline-none transition-all"
+                    autoComplete="email"
+                    aria-invalid={!!(touched.email && errors.email)}
+                    aria-describedby={errors.email ? 'reg-email-error' : undefined}
+                    className={`w-full pl-8 pr-3 py-1.5 rounded border text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-colors ${
+                      touched.email && errors.email
+                        ? 'border-red-500 bg-red-50/20 focus:border-red-500'
+                        : 'border-slate-200 bg-white focus:border-slate-400'
+                    }`}
                     required
                   />
                 </div>
+                {touched.email && errors.email && (
+                  <p id="reg-email-error" className="mt-1 text-[11px] text-red-600 flex items-center gap-1 font-mono">
+                    <HiOutlineExclamationCircle className="w-3 h-3 flex-shrink-0" />
+                    <span>{errors.email}</span>
+                  </p>
+                )}
               </div>
 
               <div>
-                <label htmlFor="reg-phone" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="reg-phone" className="block text-xs font-medium text-slate-700 mb-1">
                   Phone (Optional)
                 </label>
                 <div className="relative">
-                  <HiOutlinePhone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                  <HiOutlinePhone className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                   <input
                     id="reg-phone"
                     type="tel"
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
+                    onBlur={() => handleBlur('phone')}
                     placeholder="+91 9876543210"
-                    className="w-full pl-10 pr-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100/60 outline-none transition-all"
+                    autoComplete="tel"
+                    aria-invalid={!!(touched.phone && errors.phone)}
+                    aria-describedby={errors.phone ? 'reg-phone-error' : undefined}
+                    className={`w-full pl-8 pr-3 py-1.5 rounded border text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-colors ${
+                      touched.phone && errors.phone
+                        ? 'border-red-500 bg-red-50/20 focus:border-red-500'
+                        : 'border-slate-200 bg-white focus:border-slate-400'
+                    }`}
                   />
                 </div>
+                {touched.phone && errors.phone && (
+                  <p id="reg-phone-error" className="mt-1 text-[11px] text-red-600 flex items-center gap-1 font-mono">
+                    <HiOutlineExclamationCircle className="w-3 h-3 flex-shrink-0" />
+                    <span>{errors.phone}</span>
+                  </p>
+                )}
               </div>
             </div>
 
             {/* Education */}
             <div>
-              <label htmlFor="reg-education" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Institution & Degree
+              <label htmlFor="reg-education" className="block text-xs font-medium text-slate-700 mb-1">
+                Institution &amp; degree <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <HiOutlineAcademicCap className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                <HiOutlineAcademicCap className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                 <input
                   id="reg-education"
                   type="text"
                   name="education"
                   value={formData.education}
                   onChange={handleChange}
+                  onBlur={() => handleBlur('education')}
                   placeholder="e.g. National Institute of Tech, B.Tech CS"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100/60 outline-none transition-all"
+                  aria-invalid={!!(touched.education && errors.education)}
+                  aria-describedby={errors.education ? 'reg-education-error' : undefined}
+                  className={`w-full pl-8 pr-3 py-1.5 rounded border text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-colors ${
+                    touched.education && errors.education
+                      ? 'border-red-500 bg-red-50/20 focus:border-red-500'
+                      : 'border-slate-200 bg-white focus:border-slate-400'
+                  }`}
                   required
                 />
               </div>
+              {touched.education && errors.education && (
+                <p id="reg-education-error" className="mt-1 text-[11px] text-red-600 flex items-center gap-1 font-mono">
+                  <HiOutlineExclamationCircle className="w-3 h-3 flex-shrink-0" />
+                  <span>{errors.education}</span>
+                </p>
+              )}
             </div>
 
             {/* Password & Confirm */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="reg-password" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Password
+                <label htmlFor="reg-password" className="block text-xs font-medium text-slate-700 mb-1">
+                  Password <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <HiOutlineLockClosed className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                  <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                   <input
                     id="reg-password"
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder="Min 8 characters"
-                    className="w-full pl-10 pr-9 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100/60 outline-none transition-all font-mono"
+                    onBlur={() => handleBlur('password')}
+                    placeholder="Min 8 chars"
+                    autoComplete="new-password"
+                    aria-invalid={!!(touched.password && errors.password)}
+                    aria-describedby={errors.password ? 'reg-password-error' : undefined}
+                    className={`w-full pl-8 pr-8 py-1.5 rounded border text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-colors font-mono ${
+                      touched.password && errors.password
+                        ? 'border-red-500 bg-red-50/20 focus:border-red-500'
+                        : 'border-slate-200 bg-white focus:border-slate-400'
+                    }`}
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
                   >
                     {showPassword ? <HiOutlineEyeOff className="w-3.5 h-3.5" /> : <HiOutlineEye className="w-3.5 h-3.5" />}
                   </button>
                 </div>
+                {touched.password && errors.password && (
+                  <p id="reg-password-error" className="mt-1 text-[11px] text-red-600 flex items-center gap-1 font-mono">
+                    <HiOutlineExclamationCircle className="w-3 h-3 flex-shrink-0" />
+                    <span>{errors.password}</span>
+                  </p>
+                )}
               </div>
 
               <div>
-                <label htmlFor="reg-confirm" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Confirm Password
+                <label htmlFor="reg-confirm" className="block text-xs font-medium text-slate-700 mb-1">
+                  Confirm password <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <HiOutlineLockClosed className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                  <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                   <input
                     id="reg-confirm"
                     type="password"
                     name="confirmPassword"
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    placeholder="••••••••"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100/60 outline-none transition-all font-mono"
+                    onBlur={() => handleBlur('confirmPassword')}
+                    placeholder="Repeat password"
+                    autoComplete="new-password"
+                    aria-invalid={!!(touched.confirmPassword && errors.confirmPassword)}
+                    aria-describedby={errors.confirmPassword ? 'reg-confirm-error' : undefined}
+                    className={`w-full pl-8 pr-3 py-1.5 rounded border text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-colors font-mono ${
+                      touched.confirmPassword && errors.confirmPassword
+                        ? 'border-red-500 bg-red-50/20 focus:border-red-500'
+                        : 'border-slate-200 bg-white focus:border-slate-400'
+                    }`}
                     required
                   />
                 </div>
+                {touched.confirmPassword && errors.confirmPassword && (
+                  <p id="reg-confirm-error" className="mt-1 text-[11px] text-red-600 flex items-center gap-1 font-mono">
+                    <HiOutlineExclamationCircle className="w-3 h-3 flex-shrink-0" />
+                    <span>{errors.confirmPassword}</span>
+                  </p>
+                )}
               </div>
             </div>
 
-            {/* Password Strength Indicator & Requirements */}
+            {/* Password Requirements List */}
             {formData.password && (
-              <div className="space-y-1.5 pt-0.5">
+              <div className="space-y-1 pt-0.5">
                 <div className="flex items-center gap-2">
                   <div className="flex-1 flex gap-1">
                     {[1, 2, 3, 4].map((i) => (
                       <div
                         key={i}
-                        className={`h-1 flex-1 rounded-full transition-all duration-300 ${
+                        className={`h-1 flex-1 rounded-sm transition-all duration-200 ${
                           i <= strength.score ? strength.color : 'bg-slate-200'
                         }`}
                       />
                     ))}
                   </div>
-                  <span className="text-[11px] font-mono text-slate-500">{strength.text}</span>
+                  <span className="text-[10px] font-mono text-slate-500">{strength.text}</span>
                 </div>
                 <PasswordRequirementsList password={formData.password} />
               </div>
             )}
 
-            {/* ID Card Verification Upload */}
+            {/* Institutional ID Upload (Optional) */}
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                  Institutional ID Verification ({formData.role === 'MENTOR' ? 'Mentor Credential' : 'Student ID'})
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-medium text-slate-700">
+                  Institutional credential ({formData.role === 'MENTOR' ? 'Mentor badge' : 'Student ID'})
                 </label>
-                <span className="text-[11px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">Optional</span>
+                <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.2 rounded">Optional</span>
               </div>
 
               {!idCardPath ? (
-                <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl cursor-pointer bg-slate-50 hover:bg-blue-50/20 transition-all p-3">
+                <label className="flex flex-col items-center justify-center w-full h-20 border border-dashed border-slate-300 hover:border-slate-400 rounded cursor-pointer bg-slate-50 hover:bg-slate-100/60 transition-colors p-2.5">
                   <div className="flex flex-col items-center justify-center text-center">
                     {uploadingId ? (
                       <div className="flex items-center gap-2">
-                        <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                        <span className="text-xs text-slate-600">Uploading document...</span>
+                        <div className="w-3 h-3 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
+                        <span className="text-xs text-slate-600">Uploading credential...</span>
                       </div>
                     ) : (
                       <>
-                        <HiOutlineIdentification className="w-5 h-5 text-slate-400 mb-1" />
-                        <span className="text-xs font-semibold text-slate-700">Click to upload ID photo or document</span>
-                        <span className="text-[10px] text-slate-400">PDF, JPG, PNG or WEBP (Max 10MB)</span>
+                        <HiOutlineIdentification className="w-4 h-4 text-slate-400 mb-0.5" />
+                        <p className="text-xs text-slate-700">
+                          <span className="font-medium text-slate-900 underline">Browse file</span> or drag here
+                        </p>
+                        <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                          PDF, DOCX, JPG, PNG up to 10MB
+                        </p>
                       </>
                     )}
                   </div>
                   <input
                     type="file"
-                    accept="image/*,application/pdf,.pdf"
+                    className="hidden"
+                    accept=".pdf,.docx,.doc,.jpg,.jpeg,.png"
                     onChange={handleIdCardUpload}
                     disabled={uploadingId}
-                    className="hidden"
                   />
                 </label>
               ) : (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <HiOutlineCheckCircle className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-                    <div>
-                      <p className="text-xs font-semibold text-emerald-900">
-                        {idCardPath.toLowerCase().endsWith('.pdf') ? 'ID Document (PDF) Attached' : 'ID Photo Attached'}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const fullUrl = getServerBaseUrl() + idCardPath;
-                          window.open(fullUrl, '_blank');
-                        }}
-                        className="text-[11px] text-blue-600 hover:underline font-medium"
-                      >
-                        Inspect uploaded preview ↗
-                      </button>
-                    </div>
+                <div className="flex items-center justify-between p-2.5 rounded border border-emerald-200 bg-emerald-50/50">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <HiOutlineCheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                    <span className="text-xs font-mono text-emerald-900 truncate">
+                      Document attached
+                    </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIdCardPath('')}
-                    className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                    className="p-1 text-slate-400 hover:text-slate-600 rounded"
+                    title="Remove document"
                   >
-                    <HiOutlineX className="w-4 h-4" />
+                    <HiOutlineX className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
@@ -365,38 +518,35 @@ export default function RegisterPage() {
             {/* Submit */}
             <button
               type="submit"
-              disabled={loading}
-              className="btn-primary w-full py-2.5 flex items-center justify-center gap-2 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed shadow-xs mt-3"
+              disabled={loading || uploadingId}
+              className="btn-primary w-full py-2 text-xs font-medium disabled:opacity-50 mt-1"
             >
               {loading ? (
                 <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Registering Account...</span>
+                  <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span>Registering...</span>
                 </>
               ) : (
-                <>
-                  <HiOutlineSparkles className="w-4 h-4" />
-                  <span>Create Account</span>
-                </>
+                <span>Create candidate account</span>
               )}
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-px bg-slate-200" />
-            <span className="text-[11px] text-slate-400 uppercase font-mono">registered already?</span>
-            <div className="flex-1 h-px bg-slate-200" />
+          {/* Login redirect */}
+          <div className="pt-3 border-t border-slate-100 text-center">
+            <p className="text-xs text-slate-500">
+              Already registered?{' '}
+              <Link to="/login" className="text-slate-900 font-medium hover:underline">
+                Sign in
+              </Link>
+            </p>
           </div>
-
-          <p className="text-center text-xs text-slate-600">
-            Already have an account?{' '}
-            <Link to="/login" className="text-blue-600 hover:underline font-semibold">
-              Sign in
-            </Link>
-          </p>
         </div>
 
+        {/* Footer */}
+        <p className="text-center text-slate-400 text-[11px] font-mono">
+          InterviewIQ Assessment Platform
+        </p>
       </div>
     </div>
   );

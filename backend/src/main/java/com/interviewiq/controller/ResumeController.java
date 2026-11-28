@@ -43,6 +43,13 @@ public class ResumeController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/latest/reanalyze")
+    public ResponseEntity<ResumeDetailResponse> reanalyzeLatestResume(Authentication authentication) {
+        Long userId = getCurrentUserId(authentication);
+        ResumeDetailResponse response = resumeService.reanalyzeLatestResume(userId);
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ResumeDetailResponse> getResumeById(
             @PathVariable Long id,
