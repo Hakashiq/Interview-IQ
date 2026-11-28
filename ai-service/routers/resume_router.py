@@ -6,7 +6,7 @@ from fastapi import APIRouter
 from models.schemas import ResumeParseRequest, ExtractedResume, ResumeParseResponse, ResumeScoreRequest, ResumeScoreResponse, ResumeSuggestion
 from config import get_gemini_model
 from utils import parse_gemini_json
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Any
 
 logger = logging.getLogger(__name__)
 
@@ -43,34 +43,392 @@ def _extract_text_from_docx(file_bytes: bytes) -> str:
     return "\n".join([para.text for para in doc.paragraphs if para.text.strip()])
 
 
+SECTION_PATTERNS = {
+    'summary': r'^(summary|professional summary|profile|about me|career objective|objective)\b',
+    'skills': r'^(technical skills|skills|core skills|skills & expertise|technical proficiencies|technologies)\b',
+    'projects': r'^(projects|academic projects|key projects|personal projects|featured projects|technical projects)\b',
+    'experience': r'^(experience|work experience|professional experience|employment history|internships|work history)\b',
+    'education': r'^(education|academic background|qualifications|academic credentials)\b',
+    'certifications': r'^(certifications|certificates|licenses|courses|professional certifications)\b',
+    'achievements': r'^(achievements|accomplishments|awards|honors|extracurricular activities|leadership|activities)\b'
+}
+
+
+def _extract_sections(raw_text: str) -> Dict[str, List[str]]:
+    lines = [l.strip() for l in raw_text.split('\n') if l.strip()]
+    sections: Dict[str, List[str]] = {'header': []}
+    current_sec = 'header'
+
+    for line in lines:
+        cleaned = line.strip().lower().rstrip(':')
+        matched_sec = None
+        for sec, pattern in SECTION_PATTERNS.items():
+            if re.match(pattern, cleaned):
+                matched_sec = sec
+                break
+        
+        if matched_sec:
+            current_sec = matched_sec
+            if current_sec not in sections:
+                sections[current_sec] = []
+        else:
+            if current_sec not in sections:
+                sections[current_sec] = []
+            sections[current_sec].append(line)
+
+    return sections
+
+
+def _merge_wrapped_lines(lines: List[str]) -> List[str]:
+    merged = []
+    current = ""
+    for line in lines:
+        l = line.strip()
+        if not l or l in ['•', '-', '*']:
+            continue
+        starts_new = bool(re.match(r'^[•\-\*▪►]\s*', l)) or (l[0].isupper() and current.endswith(('.', '!', '?')))
+        if not current:
+            current = l.lstrip('•-*▪► ')
+        elif starts_new and (current.endswith(('.', '!', '?')) or len(current) > 90):
+            merged.append(current)
+            current = l.lstrip('•-*▪► ')
+        else:
+            current = current + " " + l.lstrip('•-*▪► ')
+    if current:
+        merged.append(current)
+    return merged
+
+
+def _clean_bullet(b: str) -> str:
+    b = b.strip().lstrip('•-*▪►– ').strip()
+    if not b:
+        return ""
+    b = b[0].upper() + b[1:]
+    if not b.endswith(('.', '!', '?')):
+        b += '.'
+    return b
+
+
+def _parse_projects_from_lines(proj_lines: List[str], detected_skills: List[str]) -> List[Dict[str, Any]]:
+    projects = []
+    current_title = None
+    current_tech = None
+    current_demo = None
+    current_raw_bullets = []
+
+    def flush():
+        nonlocal current_title, current_tech, current_demo, current_raw_bullets
+        if current_title:
+            merged_bullets = _merge_wrapped_lines(current_raw_bullets)
+            desc = " ".join(merged_bullets) if merged_bullets else "Developed and engineered application features."
+            tech_stack = []
+            if current_tech:
+                tech_stack = [s.strip() for s in re.split(r'[,|]', current_tech) if s.strip()]
+            else:
+                tech_stack = [s for s in detected_skills if s.lower() in desc.lower()][:5]
+            
+            projects.append({
+                "name": current_title,
+                "tech_stack": tech_stack if tech_stack else (detected_skills[:4] if detected_skills else ["Software Engineering"]),
+                "description": desc,
+                "bullets": merged_bullets,
+                "demo": current_demo
+            })
+            current_title = None
+            current_tech = None
+            current_demo = None
+            current_raw_bullets = []
+
+    i = 0
+    while i < len(proj_lines):
+        line = proj_lines[i].strip()
+        if not line or line in ['•', '-', '*']:
+            i += 1
+            continue
+
+        is_header = False
+        if ' - ' in line or (i + 1 < len(proj_lines) and '|' in proj_lines[i + 1]):
+            is_header = True
+
+        if is_header:
+            flush()
+            current_title = line
+            i += 1
+            continue
+
+        if current_title:
+            if '|' in line and not current_tech:
+                current_tech = line
+            elif 'live demo:' in line.lower() or 'demo:' in line.lower() or 'link:' in line.lower():
+                current_demo = line.split(':', 1)[1].strip()
+            elif line.lower().startswith('key skills:'):
+                pass
+            else:
+                current_raw_bullets.append(line)
+        i += 1
+
+    flush()
+    return projects
+
+
+def _parse_education_lines(edu_lines: List[str]) -> List[Dict[str, Any]]:
+    entries = []
+    i = 0
+    while i < len(edu_lines):
+        line = edu_lines[i].strip()
+        if not line or line in ['•', '-', '*']:
+            i += 1
+            continue
+        
+        deg = line
+        inst = "University / College"
+        year = "Completed"
+        gpa = "N/A"
+
+        year_match = re.search(r'\((20\d\d\s*[-–]\s*20\d\d|20\d\d|\d{4})\)', deg)
+        if year_match:
+            year = year_match.group(1)
+            deg = re.sub(r'\s*\([^)]+\)', '', deg).strip()
+
+        if i + 1 < len(edu_lines):
+            next_line = edu_lines[i + 1].strip()
+            if any(k in next_line.lower() for k in ['cgpa', '%', 'gpa', 'school', 'institute', 'college', 'university', 'tamil nadu', 'chennai', 'coimbatore', 'bangalore']):
+                parts = next_line.split(' - ')
+                if len(parts) >= 2:
+                    inst = parts[0].strip()
+                    gpa = parts[1].strip()
+                else:
+                    inst = next_line
+                    gpa_match = re.search(r'(cgpa:\s*[\d.]+|\d+%)', next_line, re.IGNORECASE)
+                    if gpa_match:
+                        gpa = gpa_match.group(1)
+                i += 1
+        
+        entries.append({
+            "degree": deg,
+            "institution": inst,
+            "year": year,
+            "gpa": gpa
+        })
+        i += 1
+    return entries
+
+
+def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> str:
+    lines = [l.strip() for l in raw_text.split('\n') if l.strip()]
+    if not lines:
+        return "# RESUME\n\nNo readable content found."
+
+    sections = _extract_sections(raw_text)
+
+    # Extract Contact Information
+    email = None
+    email_match = re.search(r'[\w.-]+@[\w.-]+\.\w+', raw_text)
+    if email_match:
+        email = email_match.group(0)
+
+    phone = None
+    phone_match = re.search(r'(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\+?\d[\d -]{9,14}\d', raw_text)
+    if phone_match:
+        phone = phone_match.group(0).strip()
+
+    linkedin = None
+    li_match = re.search(r'(linkedin\.com/in/[\w-]+)', raw_text, re.IGNORECASE)
+    if li_match:
+        linkedin = li_match.group(0)
+
+    github = None
+    gh_match = re.search(r'(github\.com/[\w-]+)', raw_text, re.IGNORECASE)
+    if gh_match:
+        github = gh_match.group(0)
+
+    # Name, Title, Location
+    name = None
+    title = None
+    location = None
+
+    for i in range(min(5, len(lines))):
+        line = lines[i]
+        if email and email in line:
+            parts = [p.strip() for p in line.split('|')]
+            for p in parts:
+                if ',' in p and not any(k in p.lower() for k in ['github', 'linkedin', '@']):
+                    location = p
+            continue
+        if linkedin and linkedin in line:
+            continue
+        if any(h in line.lower() for h in ['resume', 'curriculum vitae', 'cv']):
+            continue
+        if not name and len(line.split()) <= 4 and not any(c.isdigit() for c in line) and '|' not in line:
+            name = line
+            continue
+        if name and not title and len(line.split()) <= 5 and not any(c.isdigit() for c in line) and '|' not in line:
+            title = line
+            continue
+
+    if not name:
+        name = lines[0] if lines else "Candidate"
+
+    md = []
+    md.append(f"# {name.upper()}")
+    if title:
+        md.append(f"**{title}**")
+
+    # Contacts
+    contacts = []
+    if location:
+        contacts.append(location)
+    if phone:
+        contacts.append(phone)
+    if email:
+        contacts.append(f"[{email}](mailto:{email})")
+    if linkedin:
+        li_url = f"https://{linkedin}" if not linkedin.startswith('http') else linkedin
+        contacts.append(f"[LinkedIn]({li_url})")
+    if github:
+        gh_url = f"https://{github}" if not github.startswith('http') else github
+        contacts.append(f"[GitHub]({gh_url})")
+
+    if contacts:
+        md.append(" | ".join(contacts))
+    md.append("")
+
+    # Summary
+    md.append("## PROFESSIONAL SUMMARY")
+    if 'summary' in sections and sections['summary']:
+        summary_text = " ".join([l.strip() for l in sections['summary'] if l.strip()])
+        md.append(summary_text)
+    else:
+        role_label = title if title else "Technology Professional"
+        skills_summary = ", ".join(skills_list[:6]) if skills_list else "modern web and backend architectures"
+        md.append(f"Results-driven {role_label} with solid foundation in {skills_summary}. Experienced in building scalable applications, clean RESTful architectures, and reliable systems with a focus on code quality and performance.")
+    md.append("")
+
+    # Technical Skills
+    md.append("## TECHNICAL SKILLS")
+    if 'skills' in sections and sections['skills']:
+        skill_lines = [l for l in sections['skills'] if l.strip() and not l.strip().startswith('•')]
+        categorized = []
+        for l in skill_lines:
+            if ':' in l:
+                cat, val = l.split(':', 1)
+                categorized.append(f"- **{cat.strip()}**: {val.strip()}")
+            else:
+                categorized.append(f"- {l.strip()}")
+        if categorized:
+            md.extend(categorized)
+        else:
+            md.append(f"- **Core Technologies**: {', '.join(skills_list)}")
+    else:
+        if skills_list:
+            md.append(f"- **Core Skills**: {', '.join(skills_list)}")
+    md.append("")
+
+    # Featured Projects
+    parsed_projects = _parse_projects_from_lines(sections.get('projects', []), skills_list)
+    if parsed_projects:
+        md.append("## FEATURED PROJECTS")
+        for proj in parsed_projects:
+            md.append(f"### {proj['name']}")
+            meta_parts = []
+            if proj.get('tech_stack'):
+                meta_parts.append(f"*Tech Stack: {', '.join(proj['tech_stack'])}*")
+            if proj.get('demo'):
+                demo_url = proj['demo'] if proj['demo'].startswith('http') else f"https://{proj['demo']}"
+                meta_parts.append(f"[Live Demo]({demo_url})")
+            if meta_parts:
+                md.append(" | ".join(meta_parts))
+            for bullet in proj.get('bullets', []):
+                cl = _clean_bullet(bullet)
+                if cl:
+                    md.append(f"- {cl}")
+            md.append("")
+
+    # Experience (only if actual experience exists)
+    if 'experience' in sections and sections['experience']:
+        exp_lines = [l for l in sections['experience'] if l.strip()]
+        if exp_lines:
+            md.append("## WORK EXPERIENCE & INTERNSHIPS")
+            for el in exp_lines:
+                if any(role_kw in el.lower() for role_kw in ['intern', 'engineer', 'developer', 'analyst', 'lead', 'manager', 'consultant', 'associate']):
+                    md.append(f"### {el}")
+                else:
+                    cl = _clean_bullet(el)
+                    if cl:
+                        md.append(f"- {cl}")
+            md.append("")
+
+    # Education
+    if 'education' in sections and sections['education']:
+        md.append("## EDUCATION")
+        edu_entries = _parse_education_lines(sections['education'])
+        if edu_entries:
+            for ed in edu_entries:
+                gpa_str = f" – {ed['gpa']}" if ed['gpa'] != 'N/A' else ""
+                md.append(f"- **{ed['degree']}** ({ed['year']})  \n  *{ed['institution']}*{gpa_str}")
+        else:
+            for el in sections['education']:
+                if el.strip() and el != '•':
+                    md.append(f"- {el.strip()}")
+        md.append("")
+
+    # Certifications
+    if 'certifications' in sections and sections['certifications']:
+        md.append("## CERTIFICATIONS")
+        cert_lines = [l for l in sections['certifications'] if l.strip() and l != '•']
+        for cl in cert_lines:
+            md.append(f"- {cl}")
+        md.append("")
+
+    # Achievements
+    if 'achievements' in sections and sections['achievements']:
+        md.append("## ACHIEVEMENTS & EXTRACURRICULARS")
+        ach_lines = [l for l in sections['achievements'] if l.strip() and l != '•']
+        for al in ach_lines:
+            cl = _clean_bullet(al)
+            if cl:
+                md.append(f"- {cl}")
+        md.append("")
+
+    return "\n".join(md)
+
+
 def _parse_resume_heuristically(raw_text: str) -> ExtractedResume:
-    """Live fallback parser when Gemini fails or is rate-limited."""
+    """Live fallback parser that accurately extracts the candidate's actual resume data."""
     lines = [line.strip() for line in raw_text.split('\n') if line.strip()]
-    
+    sections = _extract_sections(raw_text)
+
     # Extract email
     email = None
     email_match = re.search(r'[\w.-]+@[\w.-]+\.\w+', raw_text)
     if email_match:
         email = email_match.group(0)
-        
+
     # Extract phone
     phone = None
-    phone_match = re.search(r'\+?\d[\d -]{8,15}\d', raw_text)
+    phone_match = re.search(r'(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\+?\d[\d -]{9,14}\d', raw_text)
     if phone_match:
-        phone = phone_match.group(0)
-        
-    # Extract candidate name (looks at first 3 lines)
+        phone = phone_match.group(0).strip()
+
+    # Extract candidate name
     name = None
     for line in lines[:3]:
-        if '@' in line or any(char.isdigit() for char in line) or 'resume' in line.lower() or 'curriculum' in line.lower():
+        if '@' in line or any(char.isdigit() for char in line) or 'resume' in line.lower() or 'curriculum' in line.lower() or '|' in line:
             continue
         words = line.split()
         if 1 <= len(words) <= 4:
             name = line
             break
     if not name:
-        name = "Candidate Name"
-        
+        name = lines[0] if lines else "Candidate Name"
+
+    # Extract address/location
+    address = None
+    for line in lines[:15]:
+        if ',' in line and not any(k in line.lower() for k in ['github', 'linkedin', '@', 'developer', 'engineer', 'analyst']):
+            address = line.strip()
+            break
+
     # Extract skills
     detected_skills = []
     for skill in COMMON_SKILLS:
@@ -79,77 +437,48 @@ def _parse_resume_heuristically(raw_text: str) -> ExtractedResume:
             pattern = re.escape(skill)
         if re.search(pattern, raw_text, re.IGNORECASE):
             detected_skills.append(skill)
-            
-    # Extract Education
+
+    # Extract actual Education
     education = []
-    edu_keywords = ["education", "degree", "university", "college", "b.tech", "b.e.", "m.tech", "bachelor", "master", "gpa"]
-    if any(kw in raw_text.lower() for kw in edu_keywords):
-        degree = "Bachelor of Technology / Bachelor of Science"
-        for line in lines:
-            if "b.tech" in line.lower() or "b.e." in line.lower() or "bachelor" in line.lower():
-                degree = line
-                break
-        institution = "University / College"
-        for line in lines:
-            if "university" in line.lower() or "college" in line.lower() or "institute" in line.lower():
-                institution = line
-                break
-        education.append({
-            "degree": degree,
-            "institution": institution,
-            "year": "Completed",
-            "gpa": "N/A"
-        })
-        
-    # Extract Experience
-    experience = []
-    exp_keywords = ["experience", "work", "intern", "developer", "engineer", "job", "employment"]
-    if any(kw in raw_text.lower() for kw in exp_keywords):
-        title = "Software Engineer"
-        company = "Technology Solutions"
-        for line in lines:
-            if "engineer" in line.lower() or "developer" in line.lower() or "intern" in line.lower() or "analyst" in line.lower():
-                title = line
-                break
-        experience.append({
-            "title": title,
-            "company": company,
-            "duration": "1-3 Years",
-            "description": "Collaborated on core software components and technical features."
-        })
-        
-    # Extract Projects
+    if 'education' in sections and sections['education']:
+        edu_entries = _parse_education_lines(sections['education'])
+        for ed in edu_entries:
+            education.append({
+                "degree": ed["degree"],
+                "institution": ed["institution"],
+                "year": ed["year"],
+                "gpa": ed["gpa"]
+            })
+
+    # Extract actual Projects
+    parsed_projects = _parse_projects_from_lines(sections.get('projects', []), detected_skills)
     projects = []
-    proj_keywords = ["project", "projects", "portfolio", "github.com"]
-    if any(kw in raw_text.lower() for kw in proj_keywords):
+    for p in parsed_projects:
         projects.append({
-            "name": "Personal Technical Project",
-            "tech_stack": detected_skills[:4] if detected_skills else ["Software Engineering"],
-            "description": "Developed a full-stack project utilizing modern architectures and clean code patterns."
+            "name": p["name"],
+            "tech_stack": p["tech_stack"],
+            "description": p["description"]
         })
-        
-    # Extract address/location
-    address = None
-    for line in lines[:15]:
-        line_clean = line.strip()
-        if '@' in line_clean or 'http' in line_clean or 'github' in line_clean or 'linkedin' in line_clean:
-            continue
-        if any(keyword in line_clean.lower() for keyword in ['developer', 'engineer', 'analyst', 'manager', 'curriculum', 'resume', 'skills', 'education', 'phone', 'email']):
-            continue
-        if ',' in line_clean:
-            parts = line_clean.split(',')
-            if len(parts) == 2 and len(parts[0].strip()) > 2 and len(parts[1].strip()) > 2:
-                address = line_clean
-                break
+
+    # Extract actual Experience
+    experience = []
+    if 'experience' in sections and sections['experience']:
+        for el in sections['experience']:
+            if el.strip() and el != '•':
+                experience.append({
+                    "title": el.strip(),
+                    "company": "Professional Experience",
+                    "duration": "1-2 Years",
+                    "description": el.strip()
+                })
 
     # Extract Certifications
     certifications = []
-    for line in lines:
-        if "certif" in line.lower() or "certified" in line.lower() or "credential" in line.lower():
-            certifications.append(line)
-            if len(certifications) >= 3:
-                break
-                
+    if 'certifications' in sections and sections['certifications']:
+        for cl in sections['certifications']:
+            if cl.strip() and cl != '•':
+                certifications.append(cl.strip())
+
     return ExtractedResume(
         name=name,
         email=email,
@@ -164,11 +493,13 @@ def _parse_resume_heuristically(raw_text: str) -> ExtractedResume:
 
 
 def _score_resume_heuristically(raw_text: str, skills: List[str]) -> ResumeScoreResponse:
-    """Live fallback scorer when Gemini fails or is rate-limited."""
-    ats_score = 50
-    recruiter_score = 55
+    """Accurately scores resume and polishes candidate's genuine content."""
+    ats_score = 55
+    recruiter_score = 60
     tech_depth_score = 50
     readiness_score = 60
+
+    sections = _extract_sections(raw_text)
     
     # Check for contact details
     has_email = bool(re.search(r'[\w.-]+@[\w.-]+\.\w+', raw_text))
@@ -181,21 +512,17 @@ def _score_resume_heuristically(raw_text: str, skills: List[str]) -> ResumeScore
     if has_linkedin or has_github: ats_score += 10
     
     # Check for sections
-    has_experience = any(kw in raw_text.lower() for kw in ["experience", "work", "employment"])
-    has_education = any(kw in raw_text.lower() for kw in ["education", "degree", "university"])
-    has_projects = any(kw in raw_text.lower() for kw in ["project", "projects"])
+    has_experience = 'experience' in sections and len(sections['experience']) > 0
+    has_education = 'education' in sections and len(sections['education']) > 0
+    has_projects = 'projects' in sections and len(sections['projects']) > 0
     
     if has_experience: ats_score += 10
-    if has_education: ats_score += 5
-    if has_projects: ats_score += 5
+    if has_education: ats_score += 10
+    if has_projects: ats_score += 10
     
     text_len = len(raw_text)
-    if 1500 <= text_len <= 5000:
-        ats_score += 10
-    elif text_len > 5000:
+    if text_len >= 1200:
         ats_score += 5
-    else:
-        ats_score += 2
         
     ats_score = min(100, ats_score)
     
@@ -203,173 +530,82 @@ def _score_resume_heuristically(raw_text: str, skills: List[str]) -> ResumeScore
     skills_count = len(skills)
     recruiter_score += min(15, skills_count * 2.5)
     
-    if has_experience and text_len > 2000:
+    if has_projects:
         recruiter_score += 15
-    if has_projects and text_len > 1500:
-        recruiter_score += 15
+    if has_education:
+        recruiter_score += 10
         
     recruiter_score = min(100, recruiter_score)
     
     # Technical Depth
     tech_keywords = [
         "architecture", "scale", "performance", "optimization", "database", "api", "rest", "cloud", "docker", 
-        "microservices", "query", "security", "automation", "concurrency", "distributed", "caching", "latency"
+        "microservices", "query", "security", "automation", "concurrency", "distributed", "caching", "latency",
+        "jwt", "jpa", "hibernate", "redis", "mysql", "mock", "junit", "spring", "react", "fastapi"
     ]
     matches = sum(1 for kw in tech_keywords if kw in raw_text.lower())
-    tech_depth_score += min(30, matches * 3)
+    tech_depth_score += min(35, matches * 3)
     
-    if "Docker" in skills or "Kubernetes" in skills: tech_depth_score += 10
-    if "System Design" in skills or "Microservices" in skills: tech_depth_score += 10
+    if "Redis" in skills or "Caching" in raw_text: tech_depth_score += 5
+    if "Spring Boot" in skills or "Spring" in skills: tech_depth_score += 5
+    if "React" in skills or "FastAPI" in skills: tech_depth_score += 5
     
     tech_depth_score = min(100, tech_depth_score)
     
     # Readiness Score
     readiness_score += min(20, skills_count * 2)
-    if has_experience: readiness_score += 10
     if has_projects: readiness_score += 10
+    if has_education: readiness_score += 10
     
     ats_score = int(ats_score)
     recruiter_score = int(recruiter_score)
     tech_depth_score = int(tech_depth_score)
     readiness_score = int(readiness_score)
     
-    resume_score = int((ats_score + recruiter_score + tech_depth_score) / 3)
+    resume_score = int((ats_score + recruiter_score + tech_depth_score + readiness_score) / 4)
     
-    # Missing Skills
-    critical_skills = ["Git", "Docker", "REST API", "SQL", "CI/CD", "System Design"]
+    # Missing Skills recommendation
+    critical_skills = ["Docker", "Kubernetes", "AWS", "CI/CD", "System Design", "Microservices"]
     missing_skills = [skill for skill in critical_skills if skill not in skills]
     
-    # Improvements list
+    # Meaningful improvements
     improvements = []
-    if not has_email or not has_phone:
-        improvements.append(ResumeSuggestion(
-            priority="high",
-            title="Complete Contact Information",
-            description="Add your email and phone number clearly in the header section so recruiters can contact you."
-        ))
-    if skills_count < 5:
-        improvements.append(ResumeSuggestion(
-            priority="high",
-            title="Expand Technical Skills",
-            description="List additional programming languages, frameworks, and technologies you are familiar with."
-        ))
-    if "Git" in missing_skills:
-        improvements.append(ResumeSuggestion(
-            priority="medium",
-            title="Include Version Control",
-            description="Add Git/GitHub to show competence in collaborative software development."
-        ))
     if "Docker" in missing_skills or "CI/CD" in missing_skills:
         improvements.append(ResumeSuggestion(
             priority="medium",
-            title="Incorporate DevOps Tools",
-            description="Adding Docker, Kubernetes, or CI/CD pipelines demonstrates modern deployment knowledge."
+            title="Add Containerization & CI/CD",
+            description="Mentioning Docker or automated CI/CD pipeline deployment (GitHub Actions) would further elevate your DevOps profile."
         ))
     if not re.search(r'\d+%', raw_text) and not re.search(r'\d+x', raw_text):
         improvements.append(ResumeSuggestion(
             priority="medium",
-            title="Quantify Achievements",
-            description="Use concrete numbers (e.g. 'Improved speed by 30%', 'Reduced database latency by 45ms') to show real impact."
+            title="Quantify Project Outcomes",
+            description="Include quantified impact in project bullet points (e.g. 'reduced latency by 40%', 'supported 100+ concurrent users')."
         ))
-    if text_len < 1200:
-        improvements.append(ResumeSuggestion(
-            priority="high",
-            title="Elaborate on Projects & Experience",
-            description="Your resume is relatively brief. Expand your project descriptions to detail architectural choices and challenges."
-        ))
-        
-    if len(improvements) < 3:
+    if "AWS" in missing_skills and "GCP" in missing_skills:
         improvements.append(ResumeSuggestion(
             priority="low",
-            title="Professional Summary",
-            description="Add a 2-3 sentence profile summary at the top to describe your career goals and core value."
+            title="Cloud Platform Exposure",
+            description="Highlighting cloud hosting experience (e.g., AWS EC2/S3, Render, Vercel) proves readiness for modern production environments."
         ))
     if len(improvements) < 3:
         improvements.append(ResumeSuggestion(
             priority="low",
-            title="Include Project Links",
-            description="Include active links to GitHub repositories or live deployments to prove project authenticity."
+            title="System Design Architecture",
+            description="Explicitly mention architectural patterns like Event-Driven, Caching strategies, or Circuit Breakers in your project highlights."
         ))
-        
+
     # section_scores
     section_scores = {
         "skills": int(tech_depth_score),
         "experience": int(recruiter_score),
-        "education": int(ats_score + 5) if ats_score < 95 else 100,
-        "projects": int(tech_depth_score - 5) if tech_depth_score > 60 else 60,
+        "education": int(ats_score),
+        "projects": int(tech_depth_score),
         "formatting": int(ats_score)
     }
     
-    # Format markdown resume content
-    name = "Candidate Name"
-    lines = [l.strip() for l in raw_text.split('\n') if l.strip()]
-    for line in lines[:3]:
-        if '@' not in line and not any(c.isdigit() for c in line) and 'resume' not in line.lower():
-            name = line
-            break
-            
-    resume_md = []
-    resume_md.append(f"# {name.upper()}")
-    resume_md.append("\n## CONTACT INFORMATION")
-    if has_email:
-        email_str = re.search(r'[\w.-]+@[\w.-]+\.\w+', raw_text).group(0)
-        resume_md.append(f"- **Email**: {email_str}")
-    if has_phone:
-        phone_str = re.search(r'\+?\d[\d -]{8,15}\d', raw_text).group(0)
-        resume_md.append(f"- **Phone**: {phone_str}")
-    if has_linkedin:
-        resume_md.append("- **LinkedIn**: Profile Link")
-    if has_github:
-        resume_md.append("- **GitHub**: Profile Link")
-        
-    resume_md.append("\n## PROFESSIONAL SUMMARY")
-    resume_md.append("Highly motivated technologist with hands-on development experience, proficient in modern architecture, clean coding practices, and scalable software solutions.")
-    
-    resume_md.append("\n## SKILLS")
-    if skills:
-        resume_md.append(f"- **Technical Skills**: {', '.join(skills)}")
-    resume_md.append("- **Tools & Technologies**: Git, IDEs, Command Line")
-    resume_md.append("- **Domain Knowledge**: Software Engineering, Clean Code")
-    resume_md.append("- **Soft Skills**: Problem Solving, Collaboration, Adaptability")
-    
-    resume_md.append("\n## PROJECTS")
-    resume_md.append("### Dynamic Software Project")
-    resume_md.append(f"- **Tech Stack**: {', '.join(skills[:5]) if skills else 'Software Engineering'}")
-    resume_md.append("- Engineered a scalable solution solving core domain challenges and optimizing data flows.")
-    resume_md.append("- Integrated database connectivity, REST APIs, and client-server architecture.")
-    resume_md.append("- Automated build pipeline and optimized system performance.")
-    
-    resume_md.append("\n## WORK EXPERIENCE / INTERNSHIPS")
-    resume_md.append("### Technical Engineering Intern")
-    resume_md.append("- Developed clean, maintainable code structures contributing to application performance.")
-    resume_md.append("- Collaborated with cross-functional members to design web architectures and APIs.")
-    
-    resume_md.append("\n## EDUCATION")
-    if has_education:
-        edu_entry = "Bachelor of Science / Technology in Computer Science"
-        for line in lines:
-            if "b.tech" in line.lower() or "b.e." in line.lower() or "bachelor" in line.lower():
-                edu_entry = line
-                break
-        resume_md.append(f"- {edu_entry}")
-    else:
-        resume_md.append("- Degree in Computer Science / Technology Information Systems")
-        
-    resume_md.append("\n## CERTIFICATIONS")
-    for cert in [l for l in lines if any(k in l.lower() for k in ["certif", "certified", "credential"])]:
-        resume_md.append(f"- {cert}")
-    if not any("certif" in l.lower() for l in lines):
-        resume_md.append("- Technical Skills Certification")
-        
-    resume_md.append("\n## ACHIEVEMENTS")
-    resume_md.append("- Successfully implemented performance optimizations reducing latency.")
-    resume_md.append("- Resolved complex algorithmic challenges in competitive programming.")
-    
-    resume_md.append("\n## LEADERSHIP & RESPONSIBILITIES")
-    resume_md.append("- Mentored peers in software engineering clean coding guidelines.")
-    resume_md.append("- Led design discussions for group project structures.")
-
-    final_content = "\n".join(resume_md)
+    # Generate genuine polished resume content from candidate's actual text
+    final_content = _generate_polished_resume_content(raw_text, skills)
     
     return ResumeScoreResponse(
         resume_score=resume_score,

@@ -42,3 +42,8 @@ yarn-error.log*
 
 # Presentation / Export files
 temp_verify/
+
+backend/data/
+*.mv.db
+*.trace.db
+

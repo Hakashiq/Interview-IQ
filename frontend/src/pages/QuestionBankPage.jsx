@@ -59,7 +59,20 @@ export default function QuestionBankPage() {
   const currentTrack = roadmapTracks.find(t => t.id === activeTrack);
 
   const handleStartTest = async () => {
-    if (!selectedModule) return;
+    if (!selectedModule || !selectedModule.name) {
+      toast.error('Please select an engineering module to proceed');
+      return;
+    }
+
+    if (!['EASY', 'MEDIUM', 'HARD'].includes(difficulty)) {
+      toast.error('Please select a valid difficulty level');
+      return;
+    }
+
+    if (![3, 5, 10, 15].includes(questionCount)) {
+      toast.error('Please select a valid question quantity');
+      return;
+    }
 
     setLaunching(true);
     try {

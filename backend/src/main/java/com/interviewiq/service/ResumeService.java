@@ -42,4 +42,12 @@ public interface ResumeService {
      * @return list of skill info
      */
     List<ResumeDetailResponse.SkillInfo> getResumeSkills(Long resumeId, Long userId);
+
+    /**
+     * Re-analyzes the user's latest resume using the AI service.
+     *
+     * @param userId the ID of the authenticated user
+     * @return detailed resume response with updated scores and skills
+     */
+    ResumeDetailResponse reanalyzeLatestResume(Long userId);
 }

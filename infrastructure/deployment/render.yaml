@@ -1,0 +1,51 @@
+services:
+  # 1. FastAPI AI Service
+  - type: web
+    name: interviewiq-ai-service
+    env: python
+    buildCommand: cd ai-service && pip install -r requirements.txt
+    startCommand: cd ai-service && uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PYTHON_VERSION
+        value: 3.12.0
+
+  # 2. Spring Boot Backend Service
+  - type: web
+    name: interviewiq-backend
+    env: java
+    buildCommand: cd backend && ./mvnw clean package -DskipTests
+    startCommand: cd backend && java -Dserver.port=$PORT -jar target/*.jar
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: interviewiq-db
+          property: connectionString
+      - key: SPRING_REDIS_HOST
+        sync: false
+      - key: AI_SERVICE_URL
+        fromService:
+          type: web
+          name: interviewiq-ai-service
+          property: host
+      - key: APP_JWT_SECRET
+        generateValue: true
+
+  # 3. React Frontend Service
+  - type: web
+    name: interviewiq-frontend
+    env: static
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+databases:
+  - name: interviewiq-db
+    databaseName: interviewiq
+    user: interviewiq_user

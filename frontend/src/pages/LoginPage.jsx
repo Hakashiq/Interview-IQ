@@ -2,22 +2,90 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
-import { HiOutlineMail, HiOutlineLockClosed, HiOutlineEye, HiOutlineEyeOff, HiOutlineSparkles } from 'react-icons/hi';
-import ParticleBackground from '../components/layout/ParticleBackground';
+import {
+  HiOutlineMail, HiOutlineLockClosed, HiOutlineEye,
+  HiOutlineEyeOff, HiOutlineExclamationCircle
+} from 'react-icons/hi';
+import { validateEmail } from '../utils/validators';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
   const { login } = useAuth();
+
+  const validateLoginForm = () => {
+    const newErrors = {};
+
+    const emailValidation = validateEmail(email);
+    if (!emailValidation.isValid) {
+      newErrors.email = emailValidation.error;
+    }
+
+    if (!password) {
+      newErrors.password = 'Password is required';
+    } else if (password.length < 8) {
+      newErrors.password = 'Password must be at least 8 characters';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleBlur = (field) => {
+    setTouched(prev => ({ ...prev, [field]: true }));
+    if (field === 'email') {
+      const res = validateEmail(email);
+      setErrors(prev => ({ ...prev, email: res.isValid ? '' : res.error }));
+    } else if (field === 'password') {
+      if (!password) {
+        setErrors(prev => ({ ...prev, password: 'Password is required' }));
+      } else if (password.length < 8) {
+        setErrors(prev => ({ ...prev, password: 'Password must be at least 8 characters' }));
+      } else {
+        setErrors(prev => ({ ...prev, password: '' }));
+      }
+    }
+  };
+
+  const handleEmailChange = (e) => {
+    const val = e.target.value;
+    setEmail(val);
+    if (touched.email) {
+      const res = validateEmail(val);
+      setErrors(prev => ({ ...prev, email: res.isValid ? '' : res.error }));
+    }
+  };
+
+  const handlePasswordChange = (e) => {
+    const val = e.target.value;
+    setPassword(val);
+    if (touched.password) {
+      if (!val) {
+        setErrors(prev => ({ ...prev, password: 'Password is required' }));
+      } else if (val.length < 8) {
+        setErrors(prev => ({ ...prev, password: 'Password must be at least 8 characters' }));
+      } else {
+        setErrors(prev => ({ ...prev, password: '' }));
+      }
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setTouched({ email: true, password: true });
+
+    if (!validateLoginForm()) {
+      return;
+    }
+
     setLoading(true);
     try {
-      await login(email, password);
-      toast.success('Welcome back! ✨');
+      await login(email.trim(), password);
+      toast.success('Authentication verified');
     } catch (err) {
       const message = err.response?.data?.message || 'Invalid email or password';
       toast.error(message);
@@ -27,123 +95,141 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-porcelain-50 flex items-center justify-center relative overflow-hidden py-12 px-4 selection:bg-blue-100 selection:text-blue-900">
-      <ParticleBackground />
+    <div className="min-h-screen bg-[#FAFAFC] flex items-center justify-center py-12 px-4 selection:bg-blue-100 relative overflow-hidden">
+      
+      {/* Ambient Glow */}
+      <div className="absolute inset-0 top-0 h-[480px] bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(59,130,246,0.1),rgba(255,255,255,0))] pointer-events-none" />
 
-      <div className="relative z-10 w-full max-w-md animate-fade-in">
+      <div className="w-full max-w-sm animate-fade-in space-y-6 relative z-10">
         
-        {/* Brand Mark */}
-        <div className="text-center mb-8">
-          <Link to="/" className="inline-flex flex-col items-center group">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-600 group-hover:bg-blue-700 text-white font-bold text-base shadow-xs mb-3 transition-colors">
+        {/* Brand Header */}
+        <div className="text-center space-y-1">
+          <Link to="/" className="inline-flex items-center gap-2 mb-2 group">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 border border-blue-500/20 text-white font-mono text-xs font-semibold flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
               IQ
             </div>
-            <h1 className="text-2xl font-display font-bold text-slate-900 tracking-tight group-hover:text-blue-600 transition-colors">
-              InterviewIQ
-            </h1>
+            <span className="font-semibold text-base text-slate-900 tracking-tight">InterviewIQ</span>
           </Link>
-          <p className="text-xs text-slate-500 mt-1">
-            Sign in to your adaptive placement simulation workspace
-          </p>
+          <h1 className="text-lg font-semibold text-slate-900">Sign in to your account</h1>
+          <p className="text-xs text-slate-500">Access your assessment dashboard and evaluation history</p>
         </div>
 
         {/* Card Container */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-7 sm:p-8 shadow-subtle space-y-6">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">Welcome Back</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Enter your verified email and security credentials</p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email */}
+        <div className="bg-white border border-slate-200/90 rounded-xl p-6 sm:p-7 shadow-card space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            
+            {/* Email Field */}
             <div>
-              <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Email Address
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="login-email" className="block text-xs font-medium text-slate-700">
+                  Email address
+                </label>
+              </div>
               <div className="relative">
-                <HiOutlineMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                <HiOutlineMail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                 <input
                   id="login-email"
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="candidate@university.edu"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100/60 outline-none transition-all"
+                  onChange={handleEmailChange}
+                  onBlur={() => handleBlur('email')}
+                  placeholder="candidate@domain.com"
+                  autoComplete="email"
+                  aria-invalid={!!(touched.email && errors.email)}
+                  aria-describedby={errors.email ? 'login-email-error' : undefined}
+                  className={`w-full pl-8 pr-3 py-1.5 rounded border text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-colors ${
+                    touched.email && errors.email
+                      ? 'border-red-500 bg-red-50/20 focus:border-red-500'
+                      : 'border-slate-200 bg-white focus:border-slate-400'
+                  }`}
                   required
                 />
               </div>
+              {touched.email && errors.email && (
+                <p id="login-email-error" className="mt-1 text-[11px] text-red-600 flex items-center gap-1 font-mono">
+                  <HiOutlineExclamationCircle className="w-3 h-3 flex-shrink-0" />
+                  <span>{errors.email}</span>
+                </p>
+              )}
             </div>
 
-            {/* Password */}
+            {/* Password Field */}
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="login-password" className="block text-xs font-medium text-slate-700">
                   Password
                 </label>
-                <button type="button" className="text-[11px] text-blue-600 hover:underline font-medium">
+                <button type="button" className="text-[11px] text-slate-500 hover:text-slate-900">
                   Forgot password?
                 </button>
               </div>
               <div className="relative">
-                <HiOutlineLockClosed className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100/60 outline-none transition-all font-mono"
+                  onChange={handlePasswordChange}
+                  onBlur={() => handleBlur('password')}
+                  placeholder="••••••••"
+                  autoComplete="current-password"
+                  aria-invalid={!!(touched.password && errors.password)}
+                  aria-describedby={errors.password ? 'login-password-error' : undefined}
+                  className={`w-full pl-8 pr-8 py-1.5 rounded border text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-colors font-mono ${
+                    touched.password && errors.password
+                      ? 'border-red-500 bg-red-50/20 focus:border-red-500'
+                      : 'border-slate-200 bg-white focus:border-slate-400'
+                  }`}
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
                 >
-                  {showPassword ? <HiOutlineEyeOff className="w-4 h-4" /> : <HiOutlineEye className="w-4 h-4" />}
+                  {showPassword ? <HiOutlineEyeOff className="w-3.5 h-3.5" /> : <HiOutlineEye className="w-3.5 h-3.5" />}
                 </button>
               </div>
+              {touched.password && errors.password && (
+                <p id="login-password-error" className="mt-1 text-[11px] text-red-600 flex items-center gap-1 font-mono">
+                  <HiOutlineExclamationCircle className="w-3 h-3 flex-shrink-0" />
+                  <span>{errors.password}</span>
+                </p>
+              )}
             </div>
 
-            {/* Submit CTA */}
+            {/* Submit Button */}
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full py-2.5 flex items-center justify-center gap-2 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed shadow-xs mt-2"
+              className="btn-primary w-full py-2 text-xs font-medium mt-1 disabled:opacity-50"
             >
               {loading ? (
                 <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   <span>Authenticating...</span>
                 </>
               ) : (
-                <>
-                  <HiOutlineSparkles className="w-4 h-4" />
-                  <span>Sign In to Studio</span>
-                </>
+                <span>Sign in</span>
               )}
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-px bg-slate-200" />
-            <span className="text-[11px] text-slate-400 uppercase font-mono">new candidate?</span>
-            <div className="flex-1 h-px bg-slate-200" />
+          {/* Registration Link */}
+          <div className="pt-3 border-t border-slate-100 text-center">
+            <p className="text-xs text-slate-500">
+              Don&apos;t have an account?{' '}
+              <Link to="/register" className="text-slate-900 font-medium hover:underline">
+                Create account
+              </Link>
+            </p>
           </div>
-
-          {/* Registration Redirect */}
-          <p className="text-center text-xs text-slate-600">
-            Don&apos;t have an account?{' '}
-            <Link to="/register" className="text-blue-600 hover:underline font-semibold">
-              Create an account
-            </Link>
-          </p>
         </div>
 
         {/* Footer */}
-        <p className="text-center text-slate-400 text-[11px] mt-6">
-          InterviewIQ Studio • Enterprise Placement Assurance
+        <p className="text-center text-slate-400 text-[11px] font-mono">
+          InterviewIQ Assessment Platform
         </p>
       </div>
     </div>
