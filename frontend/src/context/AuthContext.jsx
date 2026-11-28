@@ -39,8 +39,17 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const register = async (fullName, email, password, phone, role, idCardPath, education) => {
-    const response = await api.post('/auth/register', { fullName, email, password, phone, role, idCardPath, education });
+  const register = async (fullName, email, password, phone, role, idCardPath, education, instituteId) => {
+    const response = await api.post('/auth/register', {
+      fullName,
+      email,
+      password,
+      phone,
+      role,
+      idCardPath,
+      education,
+      instituteId
+    });
     const data = response.data;
 
     localStorage.setItem('accessToken', data.accessToken);

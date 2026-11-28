@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
+import BrandLogo from '../components/common/BrandLogo';
 import {
   HiOutlineMail, HiOutlineLockClosed, HiOutlineEye, HiOutlineEyeOff,
   HiOutlineUser, HiOutlinePhone, HiOutlineIdentification, HiOutlineAcademicCap,
@@ -16,6 +17,7 @@ import {
   validateDocumentFile
 } from '../utils/validators';
 import PasswordRequirementsList from '../components/common/PasswordRequirementsList';
+import InstituteAutocomplete from '../components/common/InstituteAutocomplete';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -27,6 +29,8 @@ export default function RegisterPage() {
     role: 'STUDENT',
     education: ''
   });
+  const [selectedInstitute, setSelectedInstitute] = useState(null);
+  const [degreeSpecialization, setDegreeSpecialization] = useState('');
   const [idCardPath, setIdCardPath] = useState('');
   const [uploadingId, setUploadingId] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -44,8 +48,7 @@ export default function RegisterPage() {
       case 'phone':
         return validatePhone(value).error;
       case 'education':
-        if (!value.trim()) return 'Educational institution or degree is required';
-        if (value.trim().length < 2) return 'Institution name must be at least 2 characters';
+        if (!selectedInstitute) return 'Please search and select your institution from the directory';
         return '';
       case 'password': {
         const res = validatePassword(value);
@@ -65,13 +68,26 @@ export default function RegisterPage() {
       fullName: validateField('fullName', formData.fullName),
       email: validateField('email', formData.email),
       phone: validateField('phone', formData.phone),
-      education: validateField('education', formData.education),
+      education: !selectedInstitute ? 'Please search and select your institution from the directory' : '',
       password: validateField('password', formData.password),
       confirmPassword: validateField('confirmPassword', formData.confirmPassword)
     };
 
     setErrors(newErrors);
     return !Object.values(newErrors).some(err => err);
+  };
+
+  const handleInstituteChange = (inst) => {
+    setSelectedInstitute(inst);
+    if (inst) {
+      setFormData(prev => ({ ...prev, education: inst.name }));
+      setErrors(prev => ({ ...prev, education: '' }));
+    } else {
+      setFormData(prev => ({ ...prev, education: '' }));
+      if (touched.education) {
+        setErrors(prev => ({ ...prev, education: 'Please search and select your institution from the directory' }));
+      }
+    }
   };
 
   const handleBlur = (field) => {
@@ -149,6 +165,10 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
+      const educationDisplay = degreeSpecialization.trim()
+        ? `${selectedInstitute.name} (${degreeSpecialization.trim()})`
+        : selectedInstitute.name;
+
       await register(
         formData.fullName.trim(),
         formData.email.trim(),
@@ -156,7 +176,8 @@ export default function RegisterPage() {
         formData.phone.trim(),
         formData.role,
         idCardPath || null,
-        formData.education.trim()
+        educationDisplay,
+        selectedInstitute?.id || null
       );
       toast.success('Registration successful. Welcome to InterviewIQ.');
     } catch (err) {
@@ -180,10 +201,7 @@ export default function RegisterPage() {
         {/* Header */}
         <div className="text-center space-y-1">
           <Link to="/" className="inline-flex items-center gap-2 mb-2 group">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 border border-blue-500/20 text-white font-mono text-xs font-semibold flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              IQ
-            </div>
-            <span className="font-semibold text-base text-slate-900 tracking-tight">InterviewIQ</span>
+            <BrandLogo size="md" showWordmark={true} showTagline={false} />
           </Link>
           <h1 className="text-lg font-semibold text-slate-900">Create candidate account</h1>
           <p className="text-xs text-slate-500">Register for adaptive placement simulation and proctored testing</p>
@@ -328,36 +346,43 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Education */}
-            <div>
-              <label htmlFor="reg-education" className="block text-xs font-medium text-slate-700 mb-1">
-                Institution &amp; degree <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <HiOutlineAcademicCap className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
-                <input
-                  id="reg-education"
-                  type="text"
-                  name="education"
-                  value={formData.education}
-                  onChange={handleChange}
+            {/* Education / Institution Autocomplete */}
+            <div className="space-y-2">
+              <div>
+                <label htmlFor="institute-autocomplete" className="block text-xs font-medium text-slate-700 mb-1">
+                  College / Institution <span className="text-red-500">*</span>
+                </label>
+                <InstituteAutocomplete
+                  value={selectedInstitute}
+                  onChange={handleInstituteChange}
                   onBlur={() => handleBlur('education')}
-                  placeholder="e.g. National Institute of Tech, B.Tech CS"
-                  aria-invalid={!!(touched.education && errors.education)}
-                  aria-describedby={errors.education ? 'reg-education-error' : undefined}
-                  className={`w-full pl-8 pr-3 py-1.5 rounded border text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-colors ${
-                    touched.education && errors.education
-                      ? 'border-red-500 bg-red-50/20 focus:border-red-500'
-                      : 'border-slate-200 bg-white focus:border-slate-400'
-                  }`}
-                  required
+                  error={touched.education && errors.education}
+                  userEmail={formData.email}
+                  required={true}
                 />
+                {touched.education && errors.education && (
+                  <p id="reg-education-error" className="mt-1 text-[11px] text-red-600 flex items-center gap-1 font-mono">
+                    <HiOutlineExclamationCircle className="w-3 h-3 flex-shrink-0" />
+                    <span>{errors.education}</span>
+                  </p>
+                )}
               </div>
-              {touched.education && errors.education && (
-                <p id="reg-education-error" className="mt-1 text-[11px] text-red-600 flex items-center gap-1 font-mono">
-                  <HiOutlineExclamationCircle className="w-3 h-3 flex-shrink-0" />
-                  <span>{errors.education}</span>
-                </p>
+
+              {/* Optional Degree / Specialization Input */}
+              {selectedInstitute && (
+                <div className="animate-fade-in pl-0.5">
+                  <label htmlFor="reg-degree" className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Degree &amp; specialization <span className="text-slate-400 font-normal">(Optional)</span>
+                  </label>
+                  <input
+                    id="reg-degree"
+                    type="text"
+                    value={degreeSpecialization}
+                    onChange={(e) => setDegreeSpecialization(e.target.value)}
+                    placeholder="e.g. B.Tech Computer Science, 4th Year"
+                    className="w-full px-3 py-1.5 rounded border border-slate-200 bg-white text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400 transition-colors"
+                  />
+                </div>
               )}
             </div>
 

@@ -5,12 +5,14 @@ import com.interviewiq.dto.request.LoginRequest;
 import com.interviewiq.dto.request.RegisterRequest;
 import com.interviewiq.dto.response.AuthResponse;
 import com.interviewiq.dto.response.MessageResponse;
+import com.interviewiq.entity.Institute;
 import com.interviewiq.entity.RefreshToken;
 import com.interviewiq.entity.Role;
 import com.interviewiq.entity.User;
 import com.interviewiq.exception.BadRequestException;
 import com.interviewiq.exception.ResourceNotFoundException;
 import com.interviewiq.exception.UnauthorizedException;
+import com.interviewiq.repository.InstituteRepository;
 import com.interviewiq.repository.RefreshTokenRepository;
 import com.interviewiq.repository.RoleRepository;
 import com.interviewiq.repository.UserRepository;
@@ -38,6 +40,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final InstituteRepository instituteRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider jwtTokenProvider;
@@ -45,12 +48,14 @@ public class AuthServiceImpl implements AuthService {
     public AuthServiceImpl(UserRepository userRepository,
                            RoleRepository roleRepository,
                            RefreshTokenRepository refreshTokenRepository,
+                           InstituteRepository instituteRepository,
                            PasswordEncoder passwordEncoder,
                            AuthenticationManager authenticationManager,
                            JwtTokenProvider jwtTokenProvider) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.instituteRepository = instituteRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtTokenProvider = jwtTokenProvider;
@@ -72,6 +77,17 @@ public class AuthServiceImpl implements AuthService {
                     .orElseThrow(() -> new ResourceNotFoundException("Role ROLE_STUDENT not found"));
         }
 
+        Institute institute = null;
+        if (request.getInstituteId() != null) {
+            institute = instituteRepository.findById(request.getInstituteId())
+                    .orElseThrow(() -> new BadRequestException("Invalid institute ID: " + request.getInstituteId()));
+        }
+
+        String educationText = request.getEducation();
+        if ((educationText == null || educationText.isBlank()) && institute != null) {
+            educationText = institute.getName();
+        }
+
         User user = User.builder()
                 .fullName(request.getFullName())
                 .email(request.getEmail())
@@ -79,7 +95,8 @@ public class AuthServiceImpl implements AuthService {
                 .phone(request.getPhone())
                 .roles(Set.of(userRole))
                 .idCardPath(request.getIdCardPath())
-                .education(request.getEducation())
+                .institute(institute)
+                .education(educationText)
                 .enabled(true)
                 .build();
 

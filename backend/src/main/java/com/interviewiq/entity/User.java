@@ -65,6 +65,10 @@ public class User {
     @Column(name = "banned_until")
     private LocalDateTime bannedUntil;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "institute_id")
+    private Institute institute;
+
     @Column(columnDefinition = "TEXT")
     private String education;
 
