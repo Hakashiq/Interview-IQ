@@ -316,6 +316,7 @@ A full template is provided in [`.env.example`](file:///.env.example). Key param
 - `POST /register`: Register a new candidate or mentor account with verification.
 - `POST /login`: Authenticate credentials and receive JWT access + refresh tokens.
 - `POST /refresh`: Exchange refresh token for a newly minted access token.
+- `POST /logout`: Revoke the SQL refresh token (if provided) and blacklist the active access token in Redis.
 - `PUT /change-password`: Update credentials for authenticated user.
 
 ### Interviews & Simulation (`/api/interviews`)
