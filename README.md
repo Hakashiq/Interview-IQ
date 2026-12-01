@@ -110,7 +110,7 @@ graph TD
     NginxGateway <-->|/*| Browser
 
     SpringBoot <-->|Spring Data JPA| MySQL
-    SpringBoot <-->|In-Memory Cache| Redis
+    SpringBoot <-->|"Lettuce (Cache, Blacklist, Rate Limits)"| Redis
     SpringBoot <-->|REST Client| FastAPI
     FastAPI <-->|HTTPS| Gemini
 ```
@@ -118,8 +118,8 @@ graph TD
 ### Architecture Highlights
 - **Client-Side Vision Offloading**: Heavy frame analysis is executed on the candidate's browser using GPU-delegated MediaPipe WebAssembly, keeping server operational costs zero and preserving user privacy.
 - **Dual-Tier Resiliency Strategy**: The Python AI microservice queries Google Gemini for semantic reasoning; if external API keys are unavailable or encounter rate limits, it seamlessly falls back to local heuristic token-matching algorithms (`spaCy` + token overlap).
-- **Stateless JWT Security**: Spring Boot handles authorization via stateless HS512 JWT tokens with automated refresh interceptors.
-- **Virtual Threads**: Backend runs on Java 21, taking advantage of lightweight virtual threads for high concurrent I/O throughput.
+- **Stateless JWT Security with Redis Revocation**: Spring Boot authenticates requests via stateless JWTs paired with SQL refresh-token revocation and a SHA-256 Redis access-token blacklist on logout (fail-closed by default in production).
+- **Redis Caching, Rate Limiting & Health**: Spring Data Redis provides TTL-bounded typed JSON caching (`questions`, `categories`, `institutes`, `instituteById`, `dashboardStats`), atomic Lua distributed rate limiting, and live `RedisConnectionFactory` health monitoring in admin diagnostics.
 
 ---
 
@@ -214,6 +214,8 @@ interview-iq/
    SPRING_DATASOURCE_PASSWORD=your_secure_db_password
    SPRING_REDIS_HOST=redis
    SPRING_REDIS_PORT=6379
+   SPRING_REDIS_PASSWORD=
+   SPRING_CACHE_TYPE=redis
 
    # AI Client & Secrets
    AI_SERVICE_URL=http://ai-service:8000
@@ -290,7 +292,16 @@ A full template is provided in [`.env.example`](file:///.env.example). Key param
 | `SPRING_DATASOURCE_URL` | JDBC connection string | Managed MySQL endpoint |
 | `SPRING_DATASOURCE_USERNAME` | Database username | Secured database user |
 | `SPRING_DATASOURCE_PASSWORD` | Database password | Strong database secret |
-| `SPRING_REDIS_HOST` | Hostname for Redis cache | `redis` or managed Redis instance |
+| `SPRING_REDIS_HOST` | Hostname for Redis 7 | `redis` or managed Redis instance |
+| `SPRING_REDIS_PORT` | Port for Redis 7 | `6379` |
+| `SPRING_REDIS_PASSWORD` | Redis password (optional in local Docker; required if ACL/auth enabled) | Strong Redis secret |
+| `SPRING_CACHE_TYPE` | Cache provider (`redis` in prod, `simple` allowed explicitly in `dev`) | `redis` |
+| `APP_JWT_BLACKLIST_ENABLED` | Enable Redis access-token blacklist checks | `true` |
+| `APP_JWT_BLACKLIST_FAIL_CLOSED` | Reject protected requests with HTTP 503 when Redis blacklist lookup fails | `true` |
+| `APP_RATE_LIMIT_ENABLED` | Enable Redis Lua distributed rate limiting | `true` |
+| `APP_RATE_LIMIT_FAIL_CLOSED` | Return HTTP 503 on rate-limiter Redis failure | `true` |
+| `APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS` | Trust `X-Forwarded-For` / `X-Real-IP` only behind a trusted reverse proxy | `false` |
+| `APP_CACHE_TTL_QUESTIONS` / `_CATEGORIES` / `_INSTITUTES` / `_DASHBOARD_STATS` | Override per-cache Redis TTLs | `30m` / `30m` / `15m` / `5m` |
 | `AI_SERVICE_URL` | Target endpoint for Python AI service | Internal network address (e.g., `http://ai-service:8000`) |
 | `APP_JWT_SECRET` | 512-bit hex secret key for signing JWT tokens | Randomly generated 64-byte hex string |
 | `APP_CORS_ALLOWED_ORIGINS` | Comma-delimited list of permitted frontend origins | Exact production domain(s) |

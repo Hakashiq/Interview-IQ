@@ -13,9 +13,11 @@ import com.interviewiq.repository.ResumeRepository;
 import com.interviewiq.repository.SkillRepository;
 import com.interviewiq.repository.UserRepository;
 import com.interviewiq.service.AIClientService;
+import com.interviewiq.service.CacheInvalidationService;
 import com.interviewiq.service.ResumeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,19 +44,32 @@ public class ResumeServiceImpl implements ResumeService {
     private final AIClientService aiClientService;
     private final ObjectMapper objectMapper;
     private final String resumeUploadDir;
+    private final CacheInvalidationService cacheInvalidationService;
 
+    @Autowired
     public ResumeServiceImpl(ResumeRepository resumeRepository,
                              UserRepository userRepository,
                              SkillRepository skillRepository,
                              AIClientService aiClientService,
                              ObjectMapper objectMapper,
-                             @Value("${app.upload.resume-dir}") String resumeUploadDir) {
+                             @Value("${app.upload.resume-dir}") String resumeUploadDir,
+                             CacheInvalidationService cacheInvalidationService) {
         this.resumeRepository = resumeRepository;
         this.userRepository = userRepository;
         this.skillRepository = skillRepository;
         this.aiClientService = aiClientService;
         this.objectMapper = objectMapper;
         this.resumeUploadDir = resumeUploadDir;
+        this.cacheInvalidationService = cacheInvalidationService;
+    }
+
+    public ResumeServiceImpl(ResumeRepository resumeRepository,
+                             UserRepository userRepository,
+                             SkillRepository skillRepository,
+                             AIClientService aiClientService,
+                             ObjectMapper objectMapper,
+                             String resumeUploadDir) {
+        this(resumeRepository, userRepository, skillRepository, aiClientService, objectMapper, resumeUploadDir, null);
     }
 
     @Override
@@ -101,6 +116,9 @@ public class ResumeServiceImpl implements ResumeService {
             byte[] fileContent = file.getBytes();
             processResumeEntity(resume, fileContent, extension);
             resume = resumeRepository.save(resume);
+            if (cacheInvalidationService != null) {
+                cacheInvalidationService.evictDashboardStats();
+            }
             logger.info("Resume processed and saved with id: {} for user: {}", resume.getId(), userId);
 
             List<String> skillNames = resume.getSkills() != null
@@ -128,6 +146,9 @@ public class ResumeServiceImpl implements ResumeService {
         } catch (Exception e) {
             logger.error("Error analyzing uploaded resume", e);
             resume = resumeRepository.save(resume);
+            if (cacheInvalidationService != null) {
+                cacheInvalidationService.evictDashboardStats();
+            }
             return ResumeUploadResponse.builder()
                     .id(resume.getId())
                     .fileName(originalFilename)
@@ -285,6 +306,9 @@ public class ResumeServiceImpl implements ResumeService {
                 String extension = getFileExtension(resume.getFileName());
                 processResumeEntity(resume, content, extension);
                 resumeRepository.save(resume);
+                if (cacheInvalidationService != null) {
+                    cacheInvalidationService.evictDashboardStats();
+                }
                 logger.info("Successfully reprocessed and updated resume ID: {}", resume.getId());
             } catch (Exception e) {
                 logger.error("Failed to reprocess resume file: {}", resume.getFilePath(), e);

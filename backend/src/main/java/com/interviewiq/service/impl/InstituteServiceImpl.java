@@ -2,6 +2,7 @@ package com.interviewiq.service.impl;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.interviewiq.config.CacheNames;
 import com.interviewiq.dto.request.CreateInstituteRequest;
 import com.interviewiq.dto.response.InstituteResponse;
 import com.interviewiq.dto.response.MessageResponse;
@@ -19,6 +20,7 @@ import lombok.NoArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -87,6 +89,12 @@ public class InstituteServiceImpl implements InstituteService {
     }
 
     @Override
+    @Cacheable(
+            value = CacheNames.INSTITUTES,
+            key = "#query != null ? #query.trim().toLowerCase() : ''",
+            condition = "#query != null && #query.trim().length() >= 2",
+            sync = true
+    )
     @Transactional
     public List<InstituteResponse> searchInstitutes(String query) {
         if (query == null || query.trim().length() < 2) {
@@ -139,6 +147,12 @@ public class InstituteServiceImpl implements InstituteService {
     }
 
     @Override
+    @Cacheable(
+            value = CacheNames.INSTITUTE_BY_ID,
+            key = "#id",
+            condition = "#id != null",
+            sync = true
+    )
     @Transactional(readOnly = true)
     public InstituteResponse getInstituteById(Long id) {
         Institute institute = instituteRepository.findById(id)

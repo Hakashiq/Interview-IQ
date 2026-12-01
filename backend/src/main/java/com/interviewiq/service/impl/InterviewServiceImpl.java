@@ -8,9 +8,11 @@ import com.interviewiq.exception.BadRequestException;
 import com.interviewiq.exception.ResourceNotFoundException;
 import com.interviewiq.repository.*;
 import com.interviewiq.service.AIClientService;
+import com.interviewiq.service.CacheInvalidationService;
 import com.interviewiq.service.InterviewService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,7 @@ public class InterviewServiceImpl implements InterviewService {
     private final AIClientService aiClientService;
     private final CategoryRepository categoryRepository;
     private final ResumeRepository resumeRepository;
+    private final CacheInvalidationService cacheInvalidationService;
 
     private static final Map<String, List<String>> JOB_ROLE_CATEGORIES;
     static {
@@ -67,6 +70,7 @@ public class InterviewServiceImpl implements InterviewService {
         JOB_ROLE_CATEGORIES = Collections.unmodifiableMap(map);
     }
 
+    @Autowired
     public InterviewServiceImpl(InterviewRepository interviewRepository,
                                 InterviewQuestionRepository interviewQuestionRepository,
                                 QuestionRepository questionRepository,
@@ -75,7 +79,8 @@ public class InterviewServiceImpl implements InterviewService {
                                 UserRepository userRepository,
                                 AIClientService aiClientService,
                                 CategoryRepository categoryRepository,
-                                ResumeRepository resumeRepository) {
+                                ResumeRepository resumeRepository,
+                                CacheInvalidationService cacheInvalidationService) {
         this.interviewRepository = interviewRepository;
         this.interviewQuestionRepository = interviewQuestionRepository;
         this.questionRepository = questionRepository;
@@ -85,6 +90,21 @@ public class InterviewServiceImpl implements InterviewService {
         this.aiClientService = aiClientService;
         this.categoryRepository = categoryRepository;
         this.resumeRepository = resumeRepository;
+        this.cacheInvalidationService = cacheInvalidationService;
+    }
+
+    public InterviewServiceImpl(InterviewRepository interviewRepository,
+                                InterviewQuestionRepository interviewQuestionRepository,
+                                QuestionRepository questionRepository,
+                                AnswerRepository answerRepository,
+                                FeedbackRepository feedbackRepository,
+                                UserRepository userRepository,
+                                AIClientService aiClientService,
+                                CategoryRepository categoryRepository,
+                                ResumeRepository resumeRepository) {
+        this(interviewRepository, interviewQuestionRepository, questionRepository,
+                answerRepository, feedbackRepository, userRepository, aiClientService,
+                categoryRepository, resumeRepository, null);
     }
 
     @Override
@@ -110,6 +130,9 @@ public class InterviewServiceImpl implements InterviewService {
                 .build();
 
         interview = interviewRepository.save(interview);
+        if (cacheInvalidationService != null) {
+            cacheInvalidationService.evictDashboardStats();
+        }
         logger.info("Interview started with id: {} for user: {}", interview.getId(), userId);
 
         // Create InterviewQuestion entries
@@ -150,6 +173,9 @@ public class InterviewServiceImpl implements InterviewService {
                 .build();
 
         interview = interviewRepository.save(interview);
+        if (cacheInvalidationService != null) {
+            cacheInvalidationService.evictDashboardStats();
+        }
         logger.info("Interview scheduled with id: {} for user: {} at {}", interview.getId(), userId, scheduledAt);
 
         // Create InterviewQuestion entries
@@ -303,6 +329,9 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         interviewRepository.save(interview);
+        if (cacheInvalidationService != null) {
+            cacheInvalidationService.evictDashboardStats();
+        }
         logger.info("Interview completed: {} with overall score: {}", interviewId, interview.getOverallScore());
 
         return new MessageResponse("Interview completed successfully");
@@ -449,7 +478,13 @@ public class InterviewServiceImpl implements InterviewService {
                     if (qText.isEmpty()) continue;
 
                     Category category = categoryRepository.findByNameIgnoreCase(catName)
-                            .orElseGet(() -> categoryRepository.save(Category.builder().name(catName).type("TECHNICAL").build()));
+                            .orElseGet(() -> {
+                                Category created = categoryRepository.save(Category.builder().name(catName).type("TECHNICAL").build());
+                                if (cacheInvalidationService != null) {
+                                    cacheInvalidationService.evictCategories();
+                                }
+                                return created;
+                            });
 
                     Question question = Question.builder()
                             .questionText(qText)
@@ -461,6 +496,9 @@ public class InterviewServiceImpl implements InterviewService {
                             .build();
 
                     question = questionRepository.save(question);
+                    if (cacheInvalidationService != null) {
+                        cacheInvalidationService.evictQuestions();
+                    }
                     selectedQuestions.add(question);
                 }
             }

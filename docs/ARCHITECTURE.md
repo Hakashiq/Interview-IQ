@@ -33,7 +33,7 @@ flowchart TD
     subgraph DataStore["Persistence & Caching Layer"]
         MySQL[("MySQL 8.0 Primary DB\n(Users, Resumes, Interviews,\nQuestions, Evaluations, Audit)")]
         H2[("H2 In-Memory DB\n(Local Dev & Testing)")]
-        Redis[("Redis 7.0 Cache\n(Token Blacklist,\nSession State, Rate Limits)")]
+        Redis[("Redis 7.0\n(App Cache, JWT Blacklist,\nDistributed Rate Limits)")]
     end
 
     Client -->|"HTTP / HTTPS / WSS"| Nginx
@@ -67,7 +67,7 @@ flowchart TD
 | **Backend Service** | Spring Boot 3.2.5, Java 17 | Auth, authorization, business rules, persistence, interview state machine | JDBC / REST / WebSocket |
 | **AI Microservice** | FastAPI, Python 3.12, Uvicorn | Document extraction, resume heuristics, NLP scoring, Gemini LLM integrations | Internal HTTP (JSON) |
 | **Database** | MySQL 8.0 / H2 | Relational storage for 22 domain entities | TCP (port 3306) |
-| **Cache Store** | Redis 7.0 | Ephemeral caching, rate-limiting counters | TCP (port 6379) |
+| **Cache & Security Store** | Redis 7.0 | TTL-bounded response caching, SHA-256 JWT access-token blacklist, atomic Lua rate limiting | TCP (port 6379) |
 
 ---
 
@@ -228,10 +228,60 @@ flowchart TD
 - **Rationale**: Java excels at enterprise transactions, strict typing, Spring Security RBAC, and reliable relational persistence. Python is the unmatched industry standard for NLP libraries (PyPDF2, pdfplumber, spaCy, NLTK) and rapid LLM SDK integration.
 - **Status**: Implemented and active in production.
 
-### ADR 2: Stateless JWT Authentication with Role-Based Access Control
-- **Decision**: Issue signed, self-contained HMAC-SHA256 JWTs upon successful credentials verification.
-- **Rationale**: Eliminates sticky sessions, simplifies horizontal clustering, allows Nginx or downstream services to independently verify claims, and provides fine-grained role authorization (`ROLE_USER`, `ROLE_ADMIN`).
+### ADR 2: Stateless JWT Authentication with Role-Based Access Control and Redis Revocation
+- **Decision**: Issue signed JWTs upon authentication, persist refresh tokens in SQL (`RefreshTokenRepository`), and blacklist logged-out access tokens in Redis via SHA-256 token fingerprints until their natural expiration.
+- **Rationale**: Preserves stateless request authentication while supporting immediate access-token revocation on logout (`POST /api/auth/logout`) and fail-closed revocation checks during Redis outages.
 - **Status**: Implemented and active.
+
+---
+
+## Redis Architecture & Operational Policies
+
+### 1. Responsibilities
+Redis 7 (`spring-boot-starter-data-redis` + Lettuce) serves four concrete roles in `Interview-IQ`:
+1. **Application Caching (`RedisConfig`, `CacheNames`)**: Caches read-heavy question bank, category, institute directory/detail, and admin dashboard numeric metrics with typed JSON serialization (`GenericJackson2JsonRedisSerializer` backed by a private `ObjectMapper` with `JavaTimeModule` and an allowlisted `BasicPolymorphicTypeValidator`).
+2. **JWT Access-Token Blacklist (`RedisTokenBlacklistService`, `JwtAuthenticationFilter`)**: Stores SHA-256 hex fingerprints (`interviewiq:jwt:blacklist:<sha256>`) of logged-out access tokens with TTL equal to remaining token lifetime.
+3. **Distributed Rate Limiting (`RedisRateLimiterService`, `RateLimitFilter`)**: Enforces fixed-window limits across backend instances using an atomic Lua script (`INCR` + `EXPIRE` + `TTL`) under keys `interviewiq:rl:<rule>:<subject>`.
+4. **Live Health Monitoring (`RedisHealthService`, `AdminController`)**: Executes a live `PING` check via `RedisConnectionFactory` for `/api/admin/detailed-stats` (`systemHealth.redis` = `"UP"` or `"DOWN"`) without exposing credentials or host strings.
+
+### 2. Caches, TTLs, and Invalidation Strategy
+| Cache Name (`CacheNames`) | Cached Operation | Key Strategy | Default TTL | Invalidation Triggers |
+| :--- | :--- | :--- | :--- | :--- |
+| `questions` | `QuestionServiceImpl.getQuestions` | `normalizedCategory:normalizedDifficulty` | `30m` (`APP_CACHE_TTL_QUESTIONS`) | Cleared via `CacheInvalidationService` when AI interview generation saves new resume-based questions |
+| `categories` | `QuestionServiceImpl.getCategories` | `'all'` | `30m` (`APP_CACHE_TTL_CATEGORIES`) | Cleared when AI interview generation creates a new `RESUME` category |
+| `institutes` | `InstituteServiceImpl.searchInstitutes` | Lowercased trimmed query (`length >= 2`) | `15m` (`APP_CACHE_TTL_INSTITUTES`) | Expires via 15m TTL or explicit `CacheInvalidationService.evictInstitutes()` |
+| `instituteById` | `InstituteServiceImpl.getInstituteById` | Institute `id` | `15m` (`APP_CACHE_TTL_INSTITUTES`) | Expires via 15m TTL or explicit `CacheInvalidationService.evictInstituteById(id)` |
+| `dashboardStats` | `AdminStatsService.getSummaryStats`, `getDetailedMetrics` | `'summary'`, `'detailed'` | `5m` (`APP_CACHE_TTL_DASHBOARD_STATS`) | Cleared on user registration/creation/ban/unban/deletion, penalty actions, interview start/schedule/completion, and resume upload/reprocessing |
+
+> **Stampede & Mutation Safety**: Read caches use `@Cacheable(..., sync = true)` wrapped by `ResilientCache` for per-JVM stampede protection, and `AdminController` merges live `systemHealth` into a fresh `HashMap` outside the cached `AdminStatsService` map.
+
+### 3. JWT Blacklist Lifecycle
+1. On authenticated `POST /api/auth/logout`, `AuthController` / `AuthServiceImpl` revokes any provided SQL refresh token and passes the Bearer access token to `TokenBlacklistService.blacklistToken(accessToken)`.
+2. `RedisTokenBlacklistService` computes a lowercase SHA-256 hex digest of the raw JWT and stores `"revoked"` at `interviewiq:jwt:blacklist:<sha256>` with `TTL = expiration - now` (expired tokens are skipped). Raw JWTs are never stored in Redis keys or written to logs.
+3. `JwtAuthenticationFilter` validates JWT signature/expiration first, then checks `tokenBlacklistService.isBlacklisted(jwt)` and account enabled/non-banned status before populating `SecurityContextHolder`. Blacklisted or disabled/banned tokens are rejected with HTTP `401 Unauthorized`.
+
+### 4. Distributed Rate-Limiting Rules
+`RateLimitFilter` runs after `JwtAuthenticationFilter` (so `SecurityContextHolder` identifies authenticated callers) and emits `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `Retry-After` (on `429 Too Many Requests`). Unauthenticated endpoints key by client IP (ignoring `X-Forwarded-For` / `X-Real-IP` unless `APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS=true`); protected endpoints key by authenticated principal email.
+
+| Rule | Endpoint | Key Scope | Default Limit | Default Window |
+| :--- | :--- | :--- | :--- | :--- |
+| `login` | `POST /api/auth/login` | IP | `10` | `60s` |
+| `register` | `POST /api/auth/register` | IP | `5` | `300s` |
+| `id-card-upload` | `POST /api/auth/register/id-card` | IP | `10` | `300s` |
+| `refresh` | `POST /api/auth/refresh` | IP | `20` | `60s` |
+| `change-password` | `PUT /api/auth/change-password` | Authenticated user | `5` | `300s` |
+| `institute-request` | `POST /api/institutes/request` | IP | `5` | `300s` |
+| `interview-start` | `POST /api/interviews/start`, `/schedule` | Authenticated user | `10` | `60s` |
+| `answer-evaluate` | `POST /api/interviews/{id}/submit-answer` | Authenticated user | `30` | `60s` |
+| `resume-analysis` | `POST /api/resumes/upload`, `/latest/reanalyze` | Authenticated user | `10` | `300s` |
+| `recommendations` | `POST /api/recommendations/generate` | Authenticated user | `10` | `300s` |
+
+### 5. Failure-Handling Policies & Profiles
+- **Non-security application caches (`questions`, `categories`, `institutes`, `instituteById`, `dashboardStats`)**: Graceful degradation to the database via `RedisConfig.errorHandler()` and `ResilientCache` on read/write/serialization errors.
+- **Security controls (JWT blacklist & rate limiting)**: **Fail-closed** by default and enforced in `prod` (`application-prod.yml`): if Redis is unreachable or times out, `TokenRevocationCheckException` and `RateLimitUnavailableException` are mapped by `GlobalExceptionHandler` / security filters to HTTP `503 Service Unavailable`.
+- **Profiles**:
+  - `dev` (`application-dev.yml`): defaults `SPRING_CACHE_TYPE=simple` and permits `APP_JWT_BLACKLIST_FAIL_CLOSED=false` / `APP_RATE_LIMIT_FAIL_CLOSED=false` for local offline H2 development unless overridden.
+  - `prod` (`application-prod.yml`): enforces `spring.cache.type: redis`, `blacklist-fail-closed: true`, and `fail-closed: true` with no silent in-memory fallback.
 
 ### ADR 3: Deterministic Heuristic Fallbacks for AI Endpoints
 - **Decision**: Guarantee that all AI endpoints (`/ai/resume/parse`, `/ai/resume/score`, `/ai/evaluation/evaluate-answer`) implement rich, deterministic heuristic fallbacks that execute instantly without requiring external network connectivity or paid API keys.

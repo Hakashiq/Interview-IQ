@@ -17,9 +17,12 @@ import com.interviewiq.repository.RefreshTokenRepository;
 import com.interviewiq.repository.RoleRepository;
 import com.interviewiq.repository.UserRepository;
 import com.interviewiq.security.JwtTokenProvider;
+import com.interviewiq.security.TokenBlacklistService;
 import com.interviewiq.service.AuthService;
+import com.interviewiq.service.CacheInvalidationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -44,6 +47,29 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider jwtTokenProvider;
+    private final TokenBlacklistService tokenBlacklistService;
+    private final CacheInvalidationService cacheInvalidationService;
+
+    @Autowired
+    public AuthServiceImpl(UserRepository userRepository,
+                           RoleRepository roleRepository,
+                           RefreshTokenRepository refreshTokenRepository,
+                           InstituteRepository instituteRepository,
+                           PasswordEncoder passwordEncoder,
+                           AuthenticationManager authenticationManager,
+                           JwtTokenProvider jwtTokenProvider,
+                           TokenBlacklistService tokenBlacklistService,
+                           CacheInvalidationService cacheInvalidationService) {
+        this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.instituteRepository = instituteRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+        this.jwtTokenProvider = jwtTokenProvider;
+        this.tokenBlacklistService = tokenBlacklistService;
+        this.cacheInvalidationService = cacheInvalidationService;
+    }
 
     public AuthServiceImpl(UserRepository userRepository,
                            RoleRepository roleRepository,
@@ -52,13 +78,8 @@ public class AuthServiceImpl implements AuthService {
                            PasswordEncoder passwordEncoder,
                            AuthenticationManager authenticationManager,
                            JwtTokenProvider jwtTokenProvider) {
-        this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
-        this.refreshTokenRepository = refreshTokenRepository;
-        this.instituteRepository = instituteRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.authenticationManager = authenticationManager;
-        this.jwtTokenProvider = jwtTokenProvider;
+        this(userRepository, roleRepository, refreshTokenRepository, instituteRepository,
+                passwordEncoder, authenticationManager, jwtTokenProvider, null, null);
     }
 
     @Override
@@ -101,6 +122,9 @@ public class AuthServiceImpl implements AuthService {
                 .build();
 
         userRepository.save(user);
+        if (cacheInvalidationService != null) {
+            cacheInvalidationService.evictDashboardStats();
+        }
         logger.info("New user registered: {}", user.getEmail());
 
         // Auto-login after registration
@@ -162,12 +186,24 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public MessageResponse logout(String refreshTokenStr) {
-        RefreshToken refreshToken = refreshTokenRepository.findByTokenAndRevokedFalse(refreshTokenStr)
-                .orElse(null);
+        return logout(refreshTokenStr, null);
+    }
 
-        if (refreshToken != null) {
-            refreshToken.setRevoked(true);
-            refreshTokenRepository.save(refreshToken);
+    @Override
+    @Transactional
+    public MessageResponse logout(String refreshTokenStr, String accessToken) {
+        if (refreshTokenStr != null && !refreshTokenStr.isBlank()) {
+            RefreshToken refreshToken = refreshTokenRepository.findByTokenAndRevokedFalse(refreshTokenStr)
+                    .orElse(null);
+
+            if (refreshToken != null) {
+                refreshToken.setRevoked(true);
+                refreshTokenRepository.save(refreshToken);
+            }
+        }
+
+        if (tokenBlacklistService != null && accessToken != null && !accessToken.isBlank()) {
+            tokenBlacklistService.blacklistToken(accessToken);
         }
 
         return new MessageResponse("Logged out successfully");

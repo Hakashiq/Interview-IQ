@@ -5,6 +5,9 @@ import com.interviewiq.repository.*;
 import com.interviewiq.dto.response.MessageResponse;
 import com.interviewiq.exception.ResourceNotFoundException;
 import com.interviewiq.exception.BadRequestException;
+import com.interviewiq.service.AdminStatsService;
+import com.interviewiq.service.CacheInvalidationService;
+import com.interviewiq.service.RedisHealthService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -31,6 +34,9 @@ public class AdminController {
     private final AdminPromptRepository adminPromptRepository;
     private final UserFeedbackRepository userFeedbackRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AdminStatsService adminStatsService;
+    private final RedisHealthService redisHealthService;
+    private final CacheInvalidationService cacheInvalidationService;
 
     public AdminController(UserRepository userRepository,
                            RoleRepository roleRepository,
@@ -42,7 +48,10 @@ public class AdminController {
                            InterviewTemplateRepository interviewTemplateRepository,
                            AdminPromptRepository adminPromptRepository,
                            UserFeedbackRepository userFeedbackRepository,
-                           PasswordEncoder passwordEncoder) {
+                           PasswordEncoder passwordEncoder,
+                           AdminStatsService adminStatsService,
+                           RedisHealthService redisHealthService,
+                           CacheInvalidationService cacheInvalidationService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.interviewRepository = interviewRepository;
@@ -54,6 +63,9 @@ public class AdminController {
         this.adminPromptRepository = adminPromptRepository;
         this.userFeedbackRepository = userFeedbackRepository;
         this.passwordEncoder = passwordEncoder;
+        this.adminStatsService = adminStatsService;
+        this.redisHealthService = redisHealthService;
+        this.cacheInvalidationService = cacheInvalidationService;
     }
 
     @PostMapping("/users")
@@ -93,6 +105,7 @@ public class AdminController {
                 .build();
 
         User saved = userRepository.save(newUser);
+        cacheInvalidationService.evictDashboardStats();
         logAction(authentication.getName(), "USER_CREATE", "Created user account: " + email + " with role: " + finalRoleName);
         return ResponseEntity.ok(saved);
     }
@@ -108,49 +121,16 @@ public class AdminController {
 
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> getStats() {
-        Map<String, Object> stats = new HashMap<>();
-        stats.put("totalUsers", userRepository.count());
-        stats.put("totalInterviews", interviewRepository.count());
-        stats.put("totalResumes", resumeRepository.count());
-        return ResponseEntity.ok(stats);
+        return ResponseEntity.ok(new HashMap<>(adminStatsService.getSummaryStats()));
     }
 
     @GetMapping("/detailed-stats")
     public ResponseEntity<Map<String, Object>> getDetailedStats() {
-        Map<String, Object> stats = new HashMap<>();
-        long totalUsers = userRepository.count();
-        long totalInterviews = interviewRepository.count();
-        long totalResumes = resumeRepository.count();
+        Map<String, Object> stats = new HashMap<>(adminStatsService.getDetailedMetrics());
 
-        // Calculate completions and averages
-        List<Interview> completed = interviewRepository.findAll().stream()
-                .filter(i -> "COMPLETED".equals(i.getStatus()))
-                .collect(Collectors.toList());
-        
-        long totalCompleted = completed.size();
-        double completionRate = totalInterviews > 0 ? (double) totalCompleted / totalInterviews * 100 : 0.0;
-        double avgScore = totalCompleted > 0 ? completed.stream()
-                .mapToDouble(i -> i.getOverallScore() != null ? i.getOverallScore() : 0.0)
-                .average().orElse(0.0) : 0.0;
-
-        // Calculate dynamic system usage costs (mocked based on actual entity counts)
-        long tokenUsage = totalInterviews * 12500 + totalResumes * 4000;
-        double estimatedCost = (tokenUsage / 1000000.0) * 0.15; // $0.15 per million input tokens
-
-        stats.put("totalUsers", totalUsers);
-        stats.put("activeUsers", userRepository.findAll().stream().filter(User::getEnabled).count());
-        stats.put("totalInterviews", totalInterviews);
-        stats.put("interviewCompletionRate", completionRate);
-        stats.put("averageInterviewScore", avgScore);
-        stats.put("averageAtsScore", totalResumes > 0 ? 7.6 : 0.0);
-        stats.put("resumeUploads", totalResumes);
-        stats.put("tokenUsage", tokenUsage);
-        stats.put("aiCosts", estimatedCost);
-
-        // System Health Status
         Map<String, String> health = new HashMap<>();
         health.put("database", "HEALTHY");
-        health.put("redis", "HEALTHY");
+        health.put("redis", redisHealthService.checkHealth());
         health.put("aiService", "HEALTHY");
         stats.put("systemHealth", health);
 
@@ -191,6 +171,7 @@ public class AdminController {
 
         user.setBannedUntil(LocalDateTime.now().plusDays(1));
         userRepository.save(user);
+        cacheInvalidationService.evictDashboardStats();
 
         logAction(authentication.getName(), "USER_BAN", "Banned user id: " + id + " (" + user.getEmail() + ") for 24 hours");
         return ResponseEntity.ok(new MessageResponse("User banned for 24 hours."));
@@ -204,6 +185,7 @@ public class AdminController {
 
         user.setBannedUntil(null);
         userRepository.save(user);
+        cacheInvalidationService.evictDashboardStats();
 
         logAction(authentication.getName(), "USER_UNBAN", "Unbanned user id: " + id + " (" + user.getEmail() + ")");
         return ResponseEntity.ok(new MessageResponse("User unbanned successfully."));
@@ -289,6 +271,7 @@ public class AdminController {
         }
 
         userRepository.delete(user);
+        cacheInvalidationService.evictDashboardStats();
         logAction(authentication.getName(), "USER_DELETE", "Deleted user email: " + user.getEmail());
         return ResponseEntity.ok(new MessageResponse("User deleted successfully."));
     }

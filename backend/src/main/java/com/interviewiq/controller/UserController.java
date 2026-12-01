@@ -10,6 +10,8 @@ import com.interviewiq.exception.BadRequestException;
 import com.interviewiq.exception.ResourceNotFoundException;
 import com.interviewiq.repository.ResumeRepository;
 import com.interviewiq.repository.UserRepository;
+import com.interviewiq.service.CacheInvalidationService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.MediaType;
@@ -37,14 +39,24 @@ public class UserController {
     private final UserRepository userRepository;
     private final ResumeRepository resumeRepository;
     private final ObjectMapper objectMapper;
+    private final CacheInvalidationService cacheInvalidationService;
     private final String avatarDir = "./uploads/avatars";
+
+    @Autowired
+    public UserController(UserRepository userRepository,
+                          ResumeRepository resumeRepository,
+                          ObjectMapper objectMapper,
+                          CacheInvalidationService cacheInvalidationService) {
+        this.userRepository = userRepository;
+        this.resumeRepository = resumeRepository;
+        this.objectMapper = objectMapper;
+        this.cacheInvalidationService = cacheInvalidationService;
+    }
 
     public UserController(UserRepository userRepository,
                           ResumeRepository resumeRepository,
                           ObjectMapper objectMapper) {
-        this.userRepository = userRepository;
-        this.resumeRepository = resumeRepository;
-        this.objectMapper = objectMapper;
+        this(userRepository, resumeRepository, objectMapper, null);
     }
 
     @PostMapping("/penalty")
@@ -54,6 +66,9 @@ public class UserController {
 
         user.setBannedUntil(LocalDateTime.now().plusDays(1));
         userRepository.save(user);
+        if (cacheInvalidationService != null) {
+            cacheInvalidationService.evictDashboardStats();
+        }
 
         return ResponseEntity.ok(new MessageResponse("Penalty applied. Account banned for 24 hours."));
     }
@@ -127,7 +142,11 @@ public class UserController {
     @GetMapping("/profile/avatar/view/{filename:.+}")
     public ResponseEntity<Resource> getAvatar(@PathVariable String filename) {
         try {
-            Path filePath = Paths.get(avatarDir).resolve(filename).normalize();
+            Path baseDir = Paths.get(avatarDir).toAbsolutePath().normalize();
+            Path filePath = baseDir.resolve(filename).normalize();
+            if (!filePath.startsWith(baseDir)) {
+                return ResponseEntity.badRequest().build();
+            }
             Resource resource = new UrlResource(filePath.toUri());
             if (resource.exists()) {
                 String contentType = "image/jpeg";

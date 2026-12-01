@@ -8,6 +8,8 @@ import com.interviewiq.dto.response.AuthResponse;
 import com.interviewiq.dto.response.MessageResponse;
 import com.interviewiq.service.AuthService;
 import com.interviewiq.exception.BadRequestException;
+import com.interviewiq.security.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -59,8 +61,12 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<MessageResponse> logout(@Valid @RequestBody RefreshTokenRequest request) {
-        MessageResponse response = authService.logout(request.getRefreshToken());
+    public ResponseEntity<MessageResponse> logout(
+            @RequestBody(required = false) RefreshTokenRequest request,
+            HttpServletRequest httpRequest) {
+        String accessToken = JwtAuthenticationFilter.extractJwtFromRequest(httpRequest);
+        String refreshToken = request != null ? request.getRefreshToken() : null;
+        MessageResponse response = authService.logout(refreshToken, accessToken);
         return ResponseEntity.ok(response);
     }
 
@@ -112,11 +118,16 @@ public class AuthController {
     @GetMapping("/register/id-card/view/{filename:.+}")
     public ResponseEntity<Resource> getIdCard(@PathVariable String filename) {
         try {
-            Path filePath = Paths.get(idCardDir).resolve(filename).normalize();
+            Path baseDir = Paths.get(idCardDir).toAbsolutePath().normalize();
+            Path filePath = baseDir.resolve(filename).normalize();
+            if (!filePath.startsWith(baseDir)) {
+                return ResponseEntity.badRequest().build();
+            }
             Resource resource = new UrlResource(filePath.toUri());
             if (resource.exists() && resource.isReadable()) {
+                String safeFilename = filePath.getFileName().toString().replaceAll("[^a-zA-Z0-9._-]", "_");
                 String contentType = "image/jpeg";
-                String lower = filename.toLowerCase();
+                String lower = safeFilename.toLowerCase();
                 if (lower.endsWith(".png")) {
                     contentType = "image/png";
                 } else if (lower.endsWith(".webp")) {
@@ -126,7 +137,7 @@ public class AuthController {
                 }
                 return ResponseEntity.ok()
                         .contentType(MediaType.parseMediaType(contentType))
-                        .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
+                        .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + safeFilename + "\"")
                         .body(resource);
             } else {
                 return ResponseEntity.notFound().build();

@@ -15,4 +15,13 @@ spring:
       repositories:
         enabled: false
   cache:
-    type: simple
+    type: ${SPRING_CACHE_TYPE:simple}
+
+app:
+  security:
+    jwt:
+      blacklist-enabled: ${APP_JWT_BLACKLIST_ENABLED:true}
+      blacklist-fail-closed: ${APP_JWT_BLACKLIST_FAIL_CLOSED:false}
+  rate-limit:
+    enabled: ${APP_RATE_LIMIT_ENABLED:true}
+    fail-closed: ${APP_RATE_LIMIT_FAIL_CLOSED:false}

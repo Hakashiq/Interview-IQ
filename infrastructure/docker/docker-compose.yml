@@ -26,6 +26,10 @@ services:
     image: redis:7-alpine
     container_name: interviewiq-redis
     restart: unless-stopped
+    environment:
+      SPRING_REDIS_PASSWORD: ${SPRING_REDIS_PASSWORD:-}
+    command: >
+      sh -c 'if [ -n "$$SPRING_REDIS_PASSWORD" ]; then exec redis-server --requirepass "$$SPRING_REDIS_PASSWORD"; else exec redis-server; fi'
     ports:
       - "6379:6379"
     volumes:
@@ -33,7 +37,7 @@ services:
     networks:
       - interviewiq-net
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "if [ -n \"$$SPRING_REDIS_PASSWORD\" ]; then REDISCLI_AUTH=\"$$SPRING_REDIS_PASSWORD\" redis-cli ping; else redis-cli ping; fi"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -51,6 +55,14 @@ services:
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-root}
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-root123}
       SPRING_REDIS_HOST: ${SPRING_REDIS_HOST:-redis}
+      SPRING_REDIS_PORT: ${SPRING_REDIS_PORT:-6379}
+      SPRING_REDIS_PASSWORD: ${SPRING_REDIS_PASSWORD:-}
+      SPRING_CACHE_TYPE: ${SPRING_CACHE_TYPE:-redis}
+      APP_JWT_BLACKLIST_ENABLED: ${APP_JWT_BLACKLIST_ENABLED:-true}
+      APP_JWT_BLACKLIST_FAIL_CLOSED: ${APP_JWT_BLACKLIST_FAIL_CLOSED:-true}
+      APP_RATE_LIMIT_ENABLED: ${APP_RATE_LIMIT_ENABLED:-true}
+      APP_RATE_LIMIT_FAIL_CLOSED: ${APP_RATE_LIMIT_FAIL_CLOSED:-true}
+      APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS: ${APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS:-true}
       AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai-service:8000}
       APP_JWT_SECRET: ${APP_JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351655468576D5A7134743777217A25432A46}
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost}

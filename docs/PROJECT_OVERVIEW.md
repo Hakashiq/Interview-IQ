@@ -100,7 +100,7 @@ Preparing for competitive technical interviews presents several fundamental chal
 | **Frontend** | React 18, Vite, Tailwind CSS, Lucide Icons, Web Speech API, Canvas API | Single Page Application (SPA), state management, voice STT/TTS, webcam proctoring, responsive dashboard UI. |
 | **Backend API** | Spring Boot 3.2.5, Java 17, Spring Security 6, Spring Data JPA, Spring WebSocket | REST API endpoints, JWT authentication & RBAC, business workflows, interview lifecycle, data persistence, audit logging. |
 | **AI Microservice** | FastAPI, Python 3.12, Uvicorn, PyPDF2, pdfplumber, Pydantic, Google Gemini | Document extraction, resume parsing, ATS scoring heuristics, prompt templating, LLM question generation and evaluation. |
-| **Persistence & Cache** | MySQL 8.0, H2 Database (in-memory dev), Redis 7.0 | Relational schema storage, user credentials, interview records, question bank, session token caching. |
+| **Persistence & Cache** | MySQL 8.0, H2 Database (in-memory dev), Redis 7.0 | Relational schema storage, user credentials, interview records, question bank, TTL-bounded application caching, JWT access-token blacklisting, and distributed rate limiting. |
 | **Infrastructure** | Docker, Docker Compose, Nginx, Render PaaS | Container orchestration, reverse proxy routing, SSL termination, static asset serving, environment configuration. |
 
 ---

@@ -29,11 +29,13 @@ spring:
   data:
     redis:
       host: ${SPRING_REDIS_HOST:${SPRING_DATA_REDIS_HOST:localhost}}
-      port: ${SPRING_REDIS_PORT:6379}
-      timeout: 6000ms
+      port: ${SPRING_REDIS_PORT:${SPRING_DATA_REDIS_PORT:6379}}
+      password: ${SPRING_REDIS_PASSWORD:${SPRING_DATA_REDIS_PASSWORD:}}
+      timeout: ${SPRING_REDIS_TIMEOUT:2000ms}
+      connect-timeout: ${SPRING_REDIS_CONNECT_TIMEOUT:2000ms}
 
   cache:
-    type: simple
+    type: ${SPRING_CACHE_TYPE:redis}
 
   servlet:
     multipart:
@@ -61,6 +63,54 @@ app:
 
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,http://localhost}
+
+  cache:
+    ttl:
+      questions: ${APP_CACHE_TTL_QUESTIONS:30m}
+      categories: ${APP_CACHE_TTL_CATEGORIES:30m}
+      institutes: ${APP_CACHE_TTL_INSTITUTES:15m}
+      dashboard-stats: ${APP_CACHE_TTL_DASHBOARD_STATS:5m}
+
+  security:
+    jwt:
+      blacklist-enabled: ${APP_JWT_BLACKLIST_ENABLED:true}
+      blacklist-fail-closed: ${APP_JWT_BLACKLIST_FAIL_CLOSED:true}
+
+  rate-limit:
+    enabled: ${APP_RATE_LIMIT_ENABLED:true}
+    fail-closed: ${APP_RATE_LIMIT_FAIL_CLOSED:true}
+    trust-forwarded-headers: ${APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS:false}
+    rules:
+      login:
+        max-requests: ${RATE_LIMIT_LOGIN_MAX:10}
+        window-seconds: ${RATE_LIMIT_LOGIN_WINDOW_SECONDS:60}
+      register:
+        max-requests: ${RATE_LIMIT_REGISTER_MAX:5}
+        window-seconds: ${RATE_LIMIT_REGISTER_WINDOW_SECONDS:300}
+      id-card-upload:
+        max-requests: ${RATE_LIMIT_ID_CARD_MAX:10}
+        window-seconds: ${RATE_LIMIT_ID_CARD_WINDOW_SECONDS:300}
+      refresh:
+        max-requests: ${RATE_LIMIT_REFRESH_MAX:20}
+        window-seconds: ${RATE_LIMIT_REFRESH_WINDOW_SECONDS:60}
+      change-password:
+        max-requests: ${RATE_LIMIT_CHANGE_PASSWORD_MAX:5}
+        window-seconds: ${RATE_LIMIT_CHANGE_PASSWORD_WINDOW_SECONDS:300}
+      institute-request:
+        max-requests: ${RATE_LIMIT_INSTITUTE_REQUEST_MAX:5}
+        window-seconds: ${RATE_LIMIT_INSTITUTE_REQUEST_WINDOW_SECONDS:300}
+      interview-start:
+        max-requests: ${RATE_LIMIT_INTERVIEW_START_MAX:10}
+        window-seconds: ${RATE_LIMIT_INTERVIEW_START_WINDOW_SECONDS:60}
+      answer-evaluate:
+        max-requests: ${RATE_LIMIT_ANSWER_EVALUATE_MAX:30}
+        window-seconds: ${RATE_LIMIT_ANSWER_EVALUATE_WINDOW_SECONDS:60}
+      resume-analysis:
+        max-requests: ${RATE_LIMIT_RESUME_ANALYSIS_MAX:10}
+        window-seconds: ${RATE_LIMIT_RESUME_ANALYSIS_WINDOW_SECONDS:300}
+      recommendations:
+        max-requests: ${RATE_LIMIT_RECOMMENDATIONS_MAX:10}
+        window-seconds: ${RATE_LIMIT_RECOMMENDATIONS_WINDOW_SECONDS:300}
 
 logging:
   level:

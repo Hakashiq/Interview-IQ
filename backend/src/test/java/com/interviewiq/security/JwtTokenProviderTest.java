@@ -49,4 +49,14 @@ class JwtTokenProviderTest {
 
         assertFalse(jwtTokenProvider.validateToken(expiredToken));
     }
+
+    @Test
+    @DisplayName("Should extract future expiration date from valid access token")
+    void testGetExpirationDateFromToken() {
+        String token = jwtTokenProvider.generateAccessToken("candidate@example.com");
+        java.util.Date expiration = jwtTokenProvider.getExpirationDateFromToken(token);
+
+        assertNotNull(expiration);
+        assertTrue(expiration.after(new java.util.Date()));
+    }
 }

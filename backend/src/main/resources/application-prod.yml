@@ -1,0 +1,12 @@
+spring:
+  cache:
+    type: redis
+
+app:
+  security:
+    jwt:
+      blacklist-enabled: true
+      blacklist-fail-closed: true
+  rate-limit:
+    enabled: true
+    fail-closed: true

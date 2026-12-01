@@ -1,5 +1,6 @@
 package com.interviewiq.service.impl;
 
+import com.interviewiq.config.CacheNames;
 import com.interviewiq.dto.response.CategoryResponse;
 import com.interviewiq.dto.response.QuestionResponse;
 import com.interviewiq.entity.Category;
@@ -9,9 +10,11 @@ import com.interviewiq.repository.QuestionRepository;
 import com.interviewiq.service.QuestionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -29,26 +32,43 @@ public class QuestionServiceImpl implements QuestionService {
         this.categoryRepository = categoryRepository;
     }
 
+    public static String buildCacheKey(String category, String difficulty) {
+        String normalizedCategory = (category == null || category.isBlank())
+                ? "all"
+                : category.trim().toLowerCase();
+        String normalizedDifficulty = (difficulty == null || difficulty.isBlank())
+                ? "ALL"
+                : difficulty.trim().toUpperCase();
+        return normalizedCategory + ":" + normalizedDifficulty;
+    }
+
     @Override
+    @Cacheable(
+            value = CacheNames.QUESTIONS,
+            key = "T(com.interviewiq.service.impl.QuestionServiceImpl).buildCacheKey(#category, #difficulty)",
+            sync = true
+    )
     @Transactional(readOnly = true)
     public List<QuestionResponse> getQuestions(String category, String difficulty) {
+        logger.debug("Loading questions from database for category={}, difficulty={}", category, difficulty);
         List<Question> questions;
 
         if (category != null && !category.isBlank() && difficulty != null && !difficulty.isBlank()) {
-            Category cat = categoryRepository.findByName(category).orElse(null);
+            Category cat = categoryRepository.findByNameIgnoreCase(category.trim()).orElse(null);
             if (cat == null) {
-                return List.of();
+                return new ArrayList<>();
             }
-            questions = questionRepository.findByCategoryAndDifficulty(cat, difficulty.toUpperCase());
+            questions = questionRepository.findByCategoryAndDifficulty(cat, difficulty.trim().toUpperCase());
         } else if (category != null && !category.isBlank()) {
-            Category cat = categoryRepository.findByName(category).orElse(null);
+            Category cat = categoryRepository.findByNameIgnoreCase(category.trim()).orElse(null);
             if (cat == null) {
-                return List.of();
+                return new ArrayList<>();
             }
-            questions = questionRepository.findByCategoryNameIn(List.of(category));
+            questions = questionRepository.findByCategoryNameIn(List.of(cat.getName()));
         } else if (difficulty != null && !difficulty.isBlank()) {
+            String targetDifficulty = difficulty.trim();
             questions = questionRepository.findAll().stream()
-                    .filter(q -> difficulty.equalsIgnoreCase(q.getDifficulty()))
+                    .filter(q -> targetDifficulty.equalsIgnoreCase(q.getDifficulty()))
                     .collect(Collectors.toList());
         } else {
             questions = questionRepository.findAll();
@@ -56,19 +76,21 @@ public class QuestionServiceImpl implements QuestionService {
 
         return questions.stream()
                 .map(this::mapToResponse)
-                .collect(Collectors.toList());
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
+    @Cacheable(value = CacheNames.CATEGORIES, key = "'all'", sync = true)
     @Transactional(readOnly = true)
     public List<CategoryResponse> getCategories() {
+        logger.debug("Loading categories from database");
         return categoryRepository.findAll().stream()
                 .map(cat -> CategoryResponse.builder()
                         .id(cat.getId())
                         .name(cat.getName())
                         .type(cat.getType())
                         .build())
-                .collect(Collectors.toList());
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     private QuestionResponse mapToResponse(Question question) {
