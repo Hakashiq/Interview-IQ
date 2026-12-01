@@ -77,7 +77,7 @@ Landing a competitive software engineering role requires technical depth, archit
 
 ---
 
-## 🏗️ System Architecture
+### 🏗️ System Architecture
 
 InterviewIQ follows a containerized, microservices-adjacent architecture aggregated behind an Nginx gateway:
 
