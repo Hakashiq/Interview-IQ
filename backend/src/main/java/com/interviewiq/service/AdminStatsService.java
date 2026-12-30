@@ -14,9 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Computes and caches aggregated administrative dashboard statistics.
- */
 @Service
 public class AdminStatsService {
 

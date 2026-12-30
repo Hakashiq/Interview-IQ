@@ -41,10 +41,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Full integration tests against a real Redis 7 container via Testcontainers.
- * Automatically skipped when no Docker daemon is available.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
@@ -66,6 +62,7 @@ class RedisContainerIntegrationTest {
         registry.add("spring.datasource.password", () -> "");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
         registry.add("spring.jpa.properties.hibernate.dialect", () -> "org.hibernate.dialect.H2Dialect");
+        registry.add("app.jwt.secret", () -> "dGVzdC1vbmx5LWp3dC1zZWNyZXQta2V5LWZvci1pbnRlcnZpZXdpcS1hdXRvbWF0ZWQtdGVzdHMtMDEyMzQ1Njc=");
         registry.add("app.cache.ttl.questions", () -> "2s");
         registry.add("app.rate-limit.rules.login.max-requests", () -> "3");
         registry.add("app.rate-limit.rules.login.window-seconds", () -> "60");
@@ -109,12 +106,10 @@ class RedisContainerIntegrationTest {
         assertNotNull(keys);
         assertFalse(keys.isEmpty(), "Expected Redis cache key for questions");
 
-        // Verify TTL expiration (configured 2s)
         Thread.sleep(2300);
         Set<String> expiredKeys = stringRedisTemplate.keys("interviewiq:cache:" + CacheNames.QUESTIONS + "*");
         assertTrue(expiredKeys == null || expiredKeys.isEmpty(), "Cache key should expire after TTL");
 
-        // Populate again and verify manual eviction
         questionService.getQuestions("Java", "MEDIUM");
         Category javaCat = categoryRepository.findByName("Java").orElseThrow();
         questionRepository.save(Question.builder()

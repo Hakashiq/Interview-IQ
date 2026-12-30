@@ -30,7 +30,6 @@ export default function InstituteAutocomplete({
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [searchError, setSearchError] = useState(null);
 
-  // Missing institute request modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalSubmitting, setModalSubmitting] = useState(false);
   const [modalData, setModalData] = useState({
@@ -45,7 +44,6 @@ export default function InstituteAutocomplete({
   const inputRef = useRef(null);
   const debounceTimerRef = useRef(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event) {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
@@ -56,14 +54,12 @@ export default function InstituteAutocomplete({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Sync userEmail to modalData if userEmail changes
   useEffect(() => {
     if (userEmail && !modalData.userEmail) {
       setModalData(prev => ({ ...prev, userEmail }));
     }
   }, [userEmail, modalData.userEmail]);
 
-  // Fetch institutes with query
   const performSearch = useCallback(async (searchQuery) => {
     const trimmed = searchQuery.trim();
     if (trimmed.length < 2) {
@@ -94,7 +90,6 @@ export default function InstituteAutocomplete({
     }
   }, []);
 
-  // Handle typing with 300ms debounce
   const handleInputChange = (e) => {
     const val = e.target.value;
     setQuery(val);
@@ -116,7 +111,6 @@ export default function InstituteAutocomplete({
     }
   };
 
-  // Keyboard navigation inside search dropdown
   const handleKeyDown = (e) => {
     if (!isOpen) {
       if (e.key === 'ArrowDown' && query.trim().length >= 2) {
@@ -158,7 +152,6 @@ export default function InstituteAutocomplete({
     }
   };
 
-  // Select a verified institute from dropdown
   const handleSelectInstitute = (inst) => {
     onChange({
       id: inst.id,
@@ -176,7 +169,6 @@ export default function InstituteAutocomplete({
     setResults([]);
   };
 
-  // Select custom typed name directly (Option 3 Direct Typing)
   const handleSelectCustom = (customName) => {
     if (!customName || customName.trim().length < 2) return;
     onChange({
@@ -195,7 +187,6 @@ export default function InstituteAutocomplete({
     setResults([]);
   };
 
-  // Clear selected institute
   const handleClearSelection = () => {
     onChange(null);
     setQuery('');
@@ -205,7 +196,6 @@ export default function InstituteAutocomplete({
     }, 50);
   };
 
-  // Open modal to request missing institution
   const handleOpenRequestModal = () => {
     setModalData({
       instituteName: query.trim(),
@@ -218,7 +208,6 @@ export default function InstituteAutocomplete({
     setIsModalOpen(true);
   };
 
-  // Submit missing institute request
   const handleModalSubmit = async (e) => {
     e.preventDefault();
     if (!modalData.instituteName.trim() || modalData.instituteName.trim().length < 2) {
@@ -237,7 +226,7 @@ export default function InstituteAutocomplete({
       });
 
       toast.success('Institution request submitted! It will be verified by administration.');
-      
+
       onChange({
         id: null,
         name: modalData.instituteName.trim(),
@@ -259,7 +248,6 @@ export default function InstituteAutocomplete({
     }
   };
 
-  // Highlight matching characters in suggestions
   const highlightMatch = (text, matchStr) => {
     if (!matchStr || !text) return text;
     const parts = text.split(new RegExp(`(${matchStr.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')})`, 'gi'));
@@ -276,7 +264,6 @@ export default function InstituteAutocomplete({
 
   return (
     <div className="relative" ref={wrapperRef}>
-      {/* 1. Selected Institute Card View */}
       {value ? (
         <div className="flex items-center justify-between p-2.5 bg-slate-50/80 border border-slate-200 rounded-lg group hover:border-slate-300 transition-colors">
           <div className="flex items-center gap-2.5 min-w-0 pr-2">
@@ -331,7 +318,6 @@ export default function InstituteAutocomplete({
           </button>
         </div>
       ) : (
-        /* 2. Search Input View */
         <div className="relative">
           <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none" />
           <input
@@ -367,7 +353,6 @@ export default function InstituteAutocomplete({
             required={required}
           />
 
-          {/* Right indicator: spinner or clear button */}
           <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center">
             {loading ? (
               <div
@@ -393,7 +378,6 @@ export default function InstituteAutocomplete({
         </div>
       )}
 
-      {/* 3. Search Suggestions Dropdown */}
       {isOpen && !value && (
         <div
           id="institute-suggestions-list"
@@ -466,7 +450,6 @@ export default function InstituteAutocomplete({
                 </div>
               ))}
 
-              {/* Quick direct-typing action row below live results */}
               {query.trim().length >= 2 && (
                 <div
                   onClick={() => handleSelectCustom(query.trim())}
@@ -489,7 +472,6 @@ export default function InstituteAutocomplete({
               )}
             </>
           ) : query.trim().length >= 2 ? (
-            /* Option 3 Direct Typing Fallback when 0 matches */
             <div className="p-3.5 text-center space-y-2.5">
               <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 mx-auto flex items-center justify-center">
                 <HiOutlineAcademicCap className="w-4 h-4" />
@@ -524,7 +506,6 @@ export default function InstituteAutocomplete({
         </div>
       )}
 
-      {/* 4. Request Missing Institution Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div

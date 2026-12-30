@@ -12,9 +12,6 @@ import org.springframework.stereotype.Service;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Atomic Redis-backed distributed rate limiter implemented via a single Lua script execution.
- */
 @Service
 public class RedisRateLimiterService implements RateLimitService {
 

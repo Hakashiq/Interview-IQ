@@ -113,7 +113,7 @@ public class AuthServiceRegistrationTest {
                 .email("rohan@example.com")
                 .password("Password@123")
                 .role("STUDENT")
-                .instituteId(9999L) // Non-existent ID
+                .instituteId(9999L)
                 .build();
 
         when(userRepository.existsByEmail("rohan@example.com")).thenReturn(false);

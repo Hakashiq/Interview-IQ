@@ -25,9 +25,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/**
- * Enforces Redis-backed distributed rate limits on sensitive authentication and expensive AI endpoints.
- */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
 

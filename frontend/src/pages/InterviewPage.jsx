@@ -113,8 +113,7 @@ export default function InterviewPage() {
   return (
     <AppLayout>
       <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Page Header (MeetingIQ Style) */}
+
         <div className="pb-3 border-b border-slate-200/80">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/5 text-slate-700 text-[11px] font-medium border border-slate-200/90 mb-1.5">
             <HiOutlineSparkles className="w-3 h-3 text-blue-600" />
@@ -129,19 +128,16 @@ export default function InterviewPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          {/* Left Column: Form Controls */}
+
           <div className="lg:col-span-8 space-y-5">
-            
-            {/* Topic / Role Selection Card */}
+
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">Target Assessment Track</h2>
                   <p className="text-xs text-slate-500 mt-0.5">Select a comprehensive career track or focus on a specific technical subject</p>
                 </div>
-                
-                {/* Segmented Pill Switcher */}
+
                 <div className="bg-slate-100 p-1 rounded-full flex items-center border border-slate-200/80 self-start sm:self-center">
                   <button
                     type="button"
@@ -187,8 +183,8 @@ export default function InterviewPage() {
                         }`}
                       >
                         <div className={`p-2 rounded-lg border flex-shrink-0 transition-all ${
-                          isSelected 
-                            ? 'bg-slate-900 text-white border-slate-900' 
+                          isSelected
+                            ? 'bg-slate-900 text-white border-slate-900'
                             : 'bg-slate-100 text-slate-700 border-slate-200'
                         }`}>
                           <Icon className="w-4 h-4" />
@@ -255,7 +251,6 @@ export default function InterviewPage() {
               )}
             </div>
 
-            {/* Difficulty Level Card */}
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card space-y-4">
               <div className="border-b border-slate-100 pb-3">
                 <h2 className="text-sm font-semibold text-slate-900">Difficulty Tier</h2>
@@ -288,10 +283,8 @@ export default function InterviewPage() {
               </div>
             </div>
 
-            {/* Question Count & Scheduling */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              
-              {/* Question Count */}
+
               <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-3">
                 <div>
                   <h3 className="text-xs font-semibold text-slate-900">Question Quantity</h3>
@@ -315,7 +308,6 @@ export default function InterviewPage() {
                 </div>
               </div>
 
-              {/* Schedule Later */}
               <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
@@ -362,7 +354,6 @@ export default function InterviewPage() {
 
           </div>
 
-          {/* Right Column: Session Summary Card (MeetingIQ Sticky Card) */}
           <div className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card space-y-5">
               <div className="border-b border-slate-100 pb-3">

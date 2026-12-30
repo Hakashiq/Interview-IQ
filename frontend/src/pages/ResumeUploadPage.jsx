@@ -84,7 +84,6 @@ export default function ResumeUploadPage() {
           }
         }
       } catch (err) {
-        // 404 is normal when no resume has been uploaded yet
       } finally {
         if (isMounted) setLoadingLatest(false);
       }
@@ -288,8 +287,7 @@ export default function ResumeUploadPage() {
   return (
     <AppLayout>
       <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Page Header */}
+
         <div className="pb-2 border-b border-slate-200/80">
           <div className="flex items-center gap-2 mb-1.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-100">
@@ -305,11 +303,9 @@ export default function ResumeUploadPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          {/* Main Area: Upload & Results */}
+
           <div className="lg:col-span-8 space-y-6">
-            
-            {/* Upload Drop Zone Card */}
+
             <div
               className={`rounded-2xl p-6 sm:p-8 transition-all shadow-xs ${
                 dragActive
@@ -361,7 +357,6 @@ export default function ResumeUploadPage() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {/* File Preview Pill */}
                   <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
@@ -372,7 +367,7 @@ export default function ResumeUploadPage() {
                         <p className="text-xs text-slate-500 font-mono">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
                       </div>
                     </div>
-                    
+
                     {!uploading && !analysis && (
                       <button
                         onClick={removeFile}
@@ -390,7 +385,6 @@ export default function ResumeUploadPage() {
                     )}
                   </div>
 
-                  {/* Upload Progress Bar */}
                   {uploading && (
                     <div className="space-y-2 pt-1">
                       <div className="flex items-center justify-between text-xs font-mono">
@@ -406,7 +400,6 @@ export default function ResumeUploadPage() {
                     </div>
                   )}
 
-                  {/* Actions */}
                   {!uploading && !analysis && (
                     <button
                       id="resume-upload-btn"
@@ -441,7 +434,6 @@ export default function ResumeUploadPage() {
               )}
             </div>
 
-            {/* Initial Loading Indicator */}
             {loadingLatest && !analysis && (
               <div className="p-6 text-center bg-white border border-slate-200/80 rounded-2xl shadow-xs space-y-2.5 animate-pulse">
                 <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
@@ -449,11 +441,9 @@ export default function ResumeUploadPage() {
               </div>
             )}
 
-            {/* Analysis Results View */}
             {analysis && (
               <div className="space-y-6 animate-fade-in">
-                
-                {/* 5 Dimensional Score Cards */}
+
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                   {[
                     {
@@ -504,7 +494,6 @@ export default function ResumeUploadPage() {
                   ))}
                 </div>
 
-                {/* Detected Skills */}
                 {analysis.skills && analysis.skills.length > 0 && (
                   <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-3">
                     <div className="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -530,7 +519,6 @@ export default function ResumeUploadPage() {
                   </div>
                 )}
 
-                {/* Suggestions List */}
                 {analysis.suggestions && analysis.suggestions.length > 0 && (
                   <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-3">
                     <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
@@ -578,7 +566,6 @@ export default function ResumeUploadPage() {
                   </div>
                 )}
 
-                {/* Final Resume-Ready Content Block */}
                 {analysis.finalResumeContent && (
                   <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-3">
                     <div className="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -624,7 +611,6 @@ export default function ResumeUploadPage() {
 
           </div>
 
-          {/* Right Column: Tips & Standards */}
           <div className="lg:col-span-4 space-y-4">
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
               <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
@@ -663,7 +649,6 @@ export default function ResumeUploadPage() {
 
         </div>
 
-        {/* Detailed Modal Breakdown */}
         {selectedScore && (
           <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
             <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full p-6 sm:p-7 shadow-subtle space-y-5 animate-scale-up relative">
@@ -686,7 +671,6 @@ export default function ResumeUploadPage() {
                 </div>
               </div>
 
-              {/* Suggestions for Selected Dimension */}
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
                   Targeted Feedback & Opportunities

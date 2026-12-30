@@ -48,8 +48,8 @@ services:
       dockerfile: Dockerfile
     container_name: interviewiq-backend
     restart: unless-stopped
-    ports:
-      - "8080:8080"
+    expose:
+      - "8080"
     environment:
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:mysql://mysql:3306/interviewiq?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-root}
@@ -64,7 +64,7 @@ services:
       APP_RATE_LIMIT_FAIL_CLOSED: ${APP_RATE_LIMIT_FAIL_CLOSED:-true}
       APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS: ${APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS:-true}
       AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai-service:8000}
-      APP_JWT_SECRET: ${APP_JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351655468576D5A7134743777217A25432A46}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?APP_JWT_SECRET must be set}
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost}
     depends_on:
       mysql:
@@ -82,10 +82,11 @@ services:
       dockerfile: Dockerfile
     container_name: interviewiq-ai
     restart: unless-stopped
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
     networks:
       - interviewiq-net
 

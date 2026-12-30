@@ -105,7 +105,6 @@ export default function RegisterPage() {
       setErrors(prev => ({ ...prev, [name]: errorMsg }));
     }
 
-    // Dynamic cross-validation for confirmPassword when password changes
     if (name === 'password' && touched.confirmPassword) {
       if (formData.confirmPassword && formData.confirmPassword !== value) {
         setErrors(prev => ({ ...prev, confirmPassword: 'Passwords do not match' }));
@@ -192,13 +191,11 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-[#FAFAFC] flex items-center justify-center py-12 px-4 selection:bg-blue-100 relative overflow-hidden">
-      
-      {/* Ambient Glow */}
+
       <div className="absolute inset-0 top-0 h-[520px] bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(59,130,246,0.1),rgba(255,255,255,0))] pointer-events-none" />
 
       <div className="w-full max-w-md animate-fade-in space-y-6 relative z-10">
-        
-        {/* Header */}
+
         <div className="text-center space-y-1">
           <Link to="/" className="inline-flex items-center gap-2 mb-2 group">
             <BrandLogo size="md" showWordmark={true} showTagline={false} />
@@ -207,11 +204,9 @@ export default function RegisterPage() {
           <p className="text-xs text-slate-500">Register for adaptive placement simulation and proctored testing</p>
         </div>
 
-        {/* Card */}
         <div className="bg-white border border-slate-200/90 rounded-xl p-6 sm:p-7 shadow-card space-y-5">
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            
-            {/* Role Selection */}
+
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 Account role
@@ -244,7 +239,6 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Full Name */}
             <div>
               <label htmlFor="reg-name" className="block text-xs font-medium text-slate-700 mb-1">
                 Full name <span className="text-red-500">*</span>
@@ -278,7 +272,6 @@ export default function RegisterPage() {
               )}
             </div>
 
-            {/* Email & Phone */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="reg-email" className="block text-xs font-medium text-slate-700 mb-1">
@@ -346,7 +339,6 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Education / Institution Autocomplete */}
             <div className="space-y-2">
               <div>
                 <label htmlFor="institute-autocomplete" className="block text-xs font-medium text-slate-700 mb-1">
@@ -368,7 +360,6 @@ export default function RegisterPage() {
                 )}
               </div>
 
-              {/* Optional Degree / Specialization Input */}
               {selectedInstitute && (
                 <div className="animate-fade-in pl-0.5">
                   <label htmlFor="reg-degree" className="block text-[11px] font-medium text-slate-600 mb-1">
@@ -386,7 +377,6 @@ export default function RegisterPage() {
               )}
             </div>
 
-            {/* Password & Confirm */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="reg-password" className="block text-xs font-medium text-slate-700 mb-1">
@@ -463,7 +453,6 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Password Requirements List */}
             {formData.password && (
               <div className="space-y-1 pt-0.5">
                 <div className="flex items-center gap-2">
@@ -483,7 +472,6 @@ export default function RegisterPage() {
               </div>
             )}
 
-            {/* Institutional ID Upload (Optional) */}
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-xs font-medium text-slate-700">
@@ -540,7 +528,6 @@ export default function RegisterPage() {
               )}
             </div>
 
-            {/* Submit */}
             <button
               type="submit"
               disabled={loading || uploadingId}
@@ -557,7 +544,6 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          {/* Login redirect */}
           <div className="pt-3 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-500">
               Already registered?{' '}
@@ -568,7 +554,6 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        {/* Footer */}
         <p className="text-center text-slate-400 text-[11px] font-mono">
           InterviewIQ Assessment Platform
         </p>

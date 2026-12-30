@@ -185,7 +185,7 @@ public class UserController {
         if (extractedJson != null && !extractedJson.isEmpty()) {
             try {
                 Map<String, Object> data = objectMapper.readValue(extractedJson, Map.class);
-                
+
                 String name = (String) data.get("name");
                 if (name != null && !name.trim().isEmpty() && !name.equalsIgnoreCase("Candidate Name")) {
                     user.setFullName(name);
@@ -212,7 +212,7 @@ public class UserController {
                         String inst = (String) edu.get("institution");
                         String year = (String) edu.get("year");
                         String gpa = (String) edu.get("gpa");
-                        
+
                         if (degree != null && !degree.isEmpty()) sb.append(degree);
                         if (inst != null && !inst.isEmpty()) sb.append(" at ").append(inst);
                         if (year != null && !year.isEmpty()) sb.append(" (").append(year).append(")");
@@ -222,12 +222,10 @@ public class UserController {
                     user.setEducation(sb.toString().trim());
                 }
             } catch (Exception e) {
-                // Ignore parse errors, continue to heuristic link regex
             }
         }
 
         if (rawText != null && !rawText.isEmpty()) {
-            // Extract GitHub
             Pattern githubPattern = Pattern.compile("github\\.com/[\\w.-]+", Pattern.CASE_INSENSITIVE);
             Matcher githubMatcher = githubPattern.matcher(rawText);
             if (githubMatcher.find()) {
@@ -235,7 +233,6 @@ public class UserController {
                 user.setGithubUrl(match.startsWith("http") ? match : "https://" + match);
             }
 
-            // Extract LinkedIn
             Pattern linkedinPattern = Pattern.compile("linkedin\\.com/in/[\\w.-]+", Pattern.CASE_INSENSITIVE);
             Matcher linkedinMatcher = linkedinPattern.matcher(rawText);
             if (linkedinMatcher.find()) {
@@ -243,7 +240,6 @@ public class UserController {
                 user.setLinkedinUrl(match.startsWith("http") ? match : "https://" + match);
             }
 
-            // Extract LeetCode
             Pattern leetcodePattern = Pattern.compile("leetcode\\.com/[\\w.-]+", Pattern.CASE_INSENSITIVE);
             Matcher leetcodeMatcher = leetcodePattern.matcher(rawText);
             if (leetcodeMatcher.find()) {
@@ -251,12 +247,11 @@ public class UserController {
                 user.setLeetcodeUrl(match.startsWith("http") ? match : "https://" + match);
             }
 
-            // Heuristic address extraction from raw text if not found in JSON (or if still CAMBRIDGE MIT address from testing)
             if (user.getAddress() == null || user.getAddress().trim().isEmpty() || user.getAddress().contains("Massachusetts Ave")) {
                 String[] lines = rawText.split("\n");
                 for (int i = 0; i < Math.min(lines.length, 25); i++) {
                     String line = lines[i].trim();
-                    if (line.isEmpty() || line.contains("@") || line.contains("http") || 
+                    if (line.isEmpty() || line.contains("@") || line.contains("http") ||
                         line.toLowerCase().contains("github") || line.toLowerCase().contains("linkedin") ||
                         line.toLowerCase().contains("developer") || line.toLowerCase().contains("engineer") ||
                         line.toLowerCase().contains("education") || line.toLowerCase().contains("experience")) {

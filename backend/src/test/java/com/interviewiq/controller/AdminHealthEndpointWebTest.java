@@ -33,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.data.redis.repositories.enabled=false",
         "app.security.jwt.blacklist-enabled=false",
         "app.rate-limit.enabled=false",
+        "app.jwt.secret=dGVzdC1vbmx5LWp3dC1zZWNyZXQta2V5LWZvci1pbnRlcnZpZXdpcS1hdXRvbWF0ZWQtdGVzdHMtMDEyMzQ1Njc=",
         "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration"
 })
 @DisplayName("Admin Redis Health Check Web Tests")
@@ -60,7 +61,6 @@ class AdminHealthEndpointWebTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.systemHealth.redis").value("UP"));
 
-        // Even though dashboard numeric metrics are cached, Redis health must be live
         when(redisConnectionFactory.getConnection())
                 .thenThrow(new RedisConnectionFailureException("redis://secretpass@prod-redis:6379 refused"));
 
@@ -70,5 +70,24 @@ class AdminHealthEndpointWebTest {
                 .andExpect(jsonPath("$.systemHealth.redis").value("DOWN"))
                 .andExpect(content().string(not(containsString("secretpass"))))
                 .andExpect(content().string(not(containsString("prod-redis"))));
+    }
+
+    @Test
+    @DisplayName("Denies ROLE_MENTOR and ROLE_STUDENT access to /api/admin/**")
+    void adminEndpoints_DenyNonAdminRoles() throws Exception {
+        String mentorToken = jwtTokenProvider.generateAccessToken("mentor@interviewiq.com");
+        String studentToken = jwtTokenProvider.generateAccessToken("student@interviewiq.com");
+
+        mockMvc.perform(get("/api/admin/users")
+                        .header("Authorization", "Bearer " + mentorToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/detailed-stats")
+                        .header("Authorization", "Bearer " + mentorToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/users")
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isForbidden());
     }
 }

@@ -20,7 +20,6 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  /* Quiet hairline scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -41,7 +40,6 @@
 }
 
 @layer components {
-  /* MeetingIQ Design System Cards */
   .card {
     @apply bg-white border border-slate-200/90 rounded-2xl shadow-card transition-all duration-200;
   }
@@ -54,14 +52,12 @@
     @apply bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-card hover:border-slate-300/90 hover:shadow-subtle transition-all duration-200 relative overflow-hidden;
   }
 
-  /* Eyebrow Announcement Pill */
   .eyebrow-pill {
-    @apply inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-medium 
+    @apply inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-medium
            bg-white/90 border border-slate-200 shadow-xs text-slate-800 backdrop-blur-sm
            hover:border-slate-300 transition-colors;
   }
 
-  /* MeetingIQ Buttons - High Contrast, Pill or Rounded-xl with Micro-Elevation */
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white
            bg-slate-900 hover:bg-slate-800 active:bg-slate-950
@@ -96,7 +92,6 @@
            bg-red-600 hover:bg-red-700 active:bg-red-800 shadow-xs transition-colors duration-150;
   }
 
-  /* Badges */
   .badge-default {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200/80;
   }

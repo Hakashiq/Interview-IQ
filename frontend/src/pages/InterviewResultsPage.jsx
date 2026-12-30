@@ -113,8 +113,7 @@ export default function InterviewResultsPage() {
   return (
     <AppLayout>
       <div className="max-w-5xl mx-auto space-y-6">
-        
-        {/* Header (MeetingIQ Style) */}
+
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-slate-200/80">
           <div>
             <div className="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -154,7 +153,6 @@ export default function InterviewResultsPage() {
           </div>
         </div>
 
-        {/* Hero Score Bento Card */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-card">
           <div className="flex flex-col sm:flex-row items-center gap-7">
             <div className="flex-shrink-0">
@@ -164,12 +162,12 @@ export default function InterviewResultsPage() {
             <div className="flex-1 text-center sm:text-left space-y-2">
               <div className="inline-flex items-center gap-1.5">
                 <span className={`text-xs font-mono font-semibold px-3 py-1 rounded-full border ${
-                  overallScore >= 8 
-                    ? 'border-emerald-200/90 bg-emerald-50 text-emerald-700' 
-                    : overallScore >= 6 
-                    ? 'border-blue-200/90 bg-blue-50 text-blue-700' 
-                    : overallScore >= 4 
-                    ? 'border-amber-200/90 bg-amber-50 text-amber-700' 
+                  overallScore >= 8
+                    ? 'border-emerald-200/90 bg-emerald-50 text-emerald-700'
+                    : overallScore >= 6
+                    ? 'border-blue-200/90 bg-blue-50 text-blue-700'
+                    : overallScore >= 4
+                    ? 'border-amber-200/90 bg-amber-50 text-amber-700'
                     : 'border-rose-200/90 bg-rose-50 text-rose-700'
                 }`}>
                   {overallScore >= 8 ? 'Strong Hire Indicator' :
@@ -195,7 +193,6 @@ export default function InterviewResultsPage() {
           </div>
         </div>
 
-        {/* Summary Metric Bento Grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {[
             { label: 'Completed questions', value: totalQuestions, icon: HiOutlineClipboardList, hint: 'Total reviewed' },
@@ -216,7 +213,6 @@ export default function InterviewResultsPage() {
           ))}
         </div>
 
-        {/* Question-by-Question Accordion (MeetingIQ Bento) */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
@@ -239,7 +235,6 @@ export default function InterviewResultsPage() {
                   key={index}
                   className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-card transition-all"
                 >
-                  {/* Trigger */}
                   <button
                     onClick={() => setExpandedId(isExpanded ? null : index)}
                     className="w-full flex items-start gap-4 p-5 text-left focus:outline-none hover:bg-slate-50/60 transition-colors"
@@ -271,11 +266,9 @@ export default function InterviewResultsPage() {
                     />
                   </button>
 
-                  {/* Expanded Content */}
                   {isExpanded && (
                     <div className="px-5 pb-5 space-y-4 border-t border-slate-100 pt-4 bg-slate-50/30">
-                      
-                      {/* Candidate Answer */}
+
                       {q.answerText && (
                         <div className="p-4 rounded-xl border border-slate-200/80 bg-white shadow-xs">
                           <p className="text-[11px] font-mono font-medium text-slate-400 mb-1.5">
@@ -287,7 +280,6 @@ export default function InterviewResultsPage() {
                         </div>
                       )}
 
-                      {/* 4-Axis Score Breakdown */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         {[
                           { label: 'Technical Accuracy', score: fb.technicalAccuracy },
@@ -304,7 +296,6 @@ export default function InterviewResultsPage() {
                         ))}
                       </div>
 
-                      {/* Strengths & Weaknesses */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {fb.strengths && (
                           <div className="p-4 rounded-xl border border-emerald-200/80 bg-emerald-50/40 text-slate-800 shadow-xs">

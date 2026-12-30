@@ -75,7 +75,6 @@ public class ResumeServiceImpl implements ResumeService {
     @Override
     @Transactional
     public ResumeUploadResponse uploadResume(MultipartFile file, Long userId) {
-        // Validate file
         if (file.isEmpty()) {
             throw new BadRequestException("Resume file is empty");
         }
@@ -88,11 +87,9 @@ public class ResumeServiceImpl implements ResumeService {
             throw new BadRequestException("Only PDF, DOC, and DOCX files are allowed");
         }
 
-        // Find user
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
-        // Save file to disk
         String storedFileName = UUID.randomUUID() + "." + extension;
         Path uploadPath = Paths.get(resumeUploadDir).toAbsolutePath().normalize();
         Path targetLocation = uploadPath.resolve(storedFileName);
@@ -105,7 +102,6 @@ public class ResumeServiceImpl implements ResumeService {
             throw new BadRequestException("Failed to store resume file: " + e.getMessage());
         }
 
-        // Build initial Resume entity
         Resume resume = Resume.builder()
                 .user(user)
                 .filePath(targetLocation.toString())
@@ -173,7 +169,7 @@ public class ResumeServiceImpl implements ResumeService {
             throw new ResourceNotFoundException("No resume found for user");
         }
         Resume latest = resumes.get(0);
-        if ((latest.getResumeScore() == null || latest.getSkills() == null || latest.getSkills().isEmpty()) 
+        if ((latest.getResumeScore() == null || latest.getSkills() == null || latest.getSkills().isEmpty())
                 && latest.getFilePath() != null) {
             reprocessResume(latest);
         }
@@ -196,18 +192,15 @@ public class ResumeServiceImpl implements ResumeService {
         try {
             Map<String, Object> parseResult = aiClientService.parseResume(fileContent, extension);
 
-            // Extract raw text
             String rawText = parseResult.getOrDefault("raw_text", "").toString();
             if (rawText != null && !rawText.isBlank()) {
                 resume.setRawText(rawText);
             }
 
-            // Store extracted data as JSON
             if (parseResult.containsKey("extracted_data") && parseResult.get("extracted_data") != null) {
                 resume.setExtractedData(objectMapper.writeValueAsString(parseResult.get("extracted_data")));
             }
 
-            // Extract skills from parsed data
             List<String> skillNames = new ArrayList<>();
             if (parseResult.containsKey("extracted_data")) {
                 Object extDataObj = parseResult.get("extracted_data");
@@ -226,12 +219,10 @@ public class ResumeServiceImpl implements ResumeService {
                 }
             }
 
-            // If we didn't get any skills, fall back to extractSkills endpoint
             if (skillNames.isEmpty() && rawText != null && !rawText.isEmpty()) {
                 skillNames = aiClientService.extractSkills(rawText);
             }
 
-            // Save/find skills and associate with resume
             Set<Skill> skills = new HashSet<>();
             for (String skillName : skillNames) {
                 String trimmedName = skillName.trim();
@@ -245,7 +236,6 @@ public class ResumeServiceImpl implements ResumeService {
                 resume.setSkills(skills);
             }
 
-            // Score resume
             if (rawText != null && !rawText.isEmpty()) {
                 Map<String, Object> scoreResult = aiClientService.scoreResume(rawText, skillNames);
                 if (scoreResult.containsKey("resume_score") && scoreResult.get("resume_score") != null) {
@@ -276,7 +266,6 @@ public class ResumeServiceImpl implements ResumeService {
                 }
             }
 
-            // Fallback calibrated scores if any score remains null
             if (resume.getResumeScore() == null) {
                 int baseScore = Math.min(88, Math.max(55, 50 + skillNames.size() * 3));
                 resume.setResumeScore(baseScore);

@@ -106,7 +106,7 @@ public class AuthController {
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
 
             String viewUrl = "/api/auth/register/id-card/view/" + storedFileName;
-            
+
             Map<String, String> response = new HashMap<>();
             response.put("idCardPath", viewUrl);
             return ResponseEntity.ok(response);

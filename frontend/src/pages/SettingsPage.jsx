@@ -45,10 +45,8 @@ export default function SettingsPage() {
   const { user } = useAuth();
   const isAdmin = user?.roles?.some(r => r === 'ROLE_ADMIN' || r === 'ROLE_SUPER_ADMIN');
 
-  // Active Tab state
   const [activeTab, setActiveTab] = useState('profile');
 
-  // --- USER SETTINGS STATE ---
   const [profile, setProfile] = useState({
     fullName: '',
     phone: '',
@@ -118,7 +116,6 @@ export default function SettingsPage() {
     activityVisibility: 'MENTOR_ONLY'
   });
 
-  // --- ADMIN SETTINGS STATE (Dynamically Loaded from SystemConfig) ---
   const [adminConfigs, setAdminConfigs] = useState({
     platform_name: 'InterviewIQ',
     platform_logo: 'IQ',
@@ -129,7 +126,7 @@ export default function SettingsPage() {
     default_interview_duration: '30',
     adaptive_interview_enabled: 'true',
     default_ai_provider: 'gemini',
-    default_ai_model: 'gemini-2.0-flash',
+    default_ai_model: 'gemini-3.8-flash',
     ai_temperature: '0.7',
     evaluation_strictness: 'MEDIUM',
     ats_passing_score: '7.0',
@@ -150,7 +147,6 @@ export default function SettingsPage() {
     data_retention_days: '90'
   });
 
-  // Load User Profile
   useEffect(() => {
     const fetchUserProfile = async () => {
       try {
@@ -163,7 +159,6 @@ export default function SettingsPage() {
     fetchUserProfile();
   }, []);
 
-  // Load Admin System Configs from MySQL if admin
   useEffect(() => {
     if (isAdmin) {
       const fetchAdminConfigs = async () => {
@@ -180,7 +175,6 @@ export default function SettingsPage() {
     }
   }, [isAdmin]);
 
-  // --- SAVE HANDLERS ---
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     const nameVal = validateFullName(profile.fullName);
@@ -220,11 +214,11 @@ export default function SettingsPage() {
         leetcodeUrl: (profile.leetcodeUrl || '').trim()
       });
       setProfile(prev => ({ ...prev, ...res.data }));
-      
+
       const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
       storedUser.fullName = res.data.fullName;
       localStorage.setItem('user', JSON.stringify(storedUser));
-      
+
       toast.success('Profile details saved');
     } catch (err) {
       toast.error('Failed to save profile details');
@@ -314,7 +308,6 @@ export default function SettingsPage() {
     toast.success('Your personal data download has started!');
   };
 
-  // Nav list tabs configuration
   const userTabs = [
     { id: 'profile', label: 'Profile Settings', icon: HiOutlineUser },
     { id: 'interview', label: 'Interview Preferences', icon: HiOutlineAcademicCap },
@@ -339,7 +332,6 @@ export default function SettingsPage() {
 
   return (
     <AppLayout>
-      {/* Header */}
       <div className="pb-2 border-b border-slate-200/80 mb-6">
         <div className="flex items-center gap-2 mb-1.5">
           <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-100">
@@ -355,9 +347,7 @@ export default function SettingsPage() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
-        {/* Left Tabs Column */}
         <div className="w-full lg:w-72 flex-shrink-0 flex flex-col gap-4">
-          {/* User Settings group */}
           <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-xs">
             <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider px-2.5 mb-2 font-display">Personal Settings</h3>
             <nav className="space-y-1">
@@ -385,7 +375,6 @@ export default function SettingsPage() {
             </nav>
           </div>
 
-          {/* Admin settings group (Only visible to admin) */}
           {isAdmin && (
             <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-xs">
               <h3 className="text-xs font-semibold text-blue-700 uppercase tracking-wider px-2.5 mb-2 font-display">Platform Administration</h3>
@@ -416,9 +405,7 @@ export default function SettingsPage() {
           )}
         </div>
 
-        {/* Right Settings Form Content Column */}
         <div className="flex-1 min-w-0">
-          {/* USER TABS */}
           {activeTab === 'profile' && (
             <div className="glass-card p-6 animate-slide-up">
               <div className="flex items-center gap-2 mb-6 border-b border-white/10 pb-4">
@@ -1129,7 +1116,6 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {/* ADMIN TABS */}
           {activeTab === 'platform' && isAdmin && (
             <div className="glass-card p-6 animate-slide-up">
               <div className="flex items-center gap-2 mb-6 border-b border-white/10 pb-4">

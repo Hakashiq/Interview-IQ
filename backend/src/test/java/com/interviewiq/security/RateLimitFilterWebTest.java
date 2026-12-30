@@ -38,6 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.cache.type=simple",
         "spring.data.redis.repositories.enabled=false",
         "app.security.jwt.blacklist-enabled=false",
+        "app.jwt.secret=dGVzdC1vbmx5LWp3dC1zZWNyZXQta2V5LWZvci1pbnRlcnZpZXdpcS1hdXRvbWF0ZWQtdGVzdHMtMDEyMzQ1Njc=",
         "app.rate-limit.enabled=true",
         "app.rate-limit.fail-closed=true",
         "app.rate-limit.trust-forwarded-headers=false",
@@ -89,7 +90,6 @@ class RateLimitFilterWebTest {
     void loginRateLimit_PerIpAndRetryAfter() throws Exception {
         String body = "{\"email\":\"student@interviewiq.com\",\"password\":\"Student@123\"}";
 
-        // IP 10.0.0.1: 2 requests allowed
         mockMvc.perform(post("/api/auth/login")
                         .with(req -> { req.setRemoteAddr("10.0.0.1"); return req; })
                         .contentType(MediaType.APPLICATION_JSON)
@@ -106,7 +106,6 @@ class RateLimitFilterWebTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-RateLimit-Remaining", "0"));
 
-        // 3rd request from same IP (even with spoofed X-Forwarded-For) -> 429
         mockMvc.perform(post("/api/auth/login")
                         .with(req -> { req.setRemoteAddr("10.0.0.1"); return req; })
                         .header("X-Forwarded-For", "88.88.88.88")
@@ -115,7 +114,6 @@ class RateLimitFilterWebTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
 
-        // Separate IP 10.0.0.2 still has its own independent quota
         mockMvc.perform(post("/api/auth/login")
                         .with(req -> { req.setRemoteAddr("10.0.0.2"); return req; })
                         .contentType(MediaType.APPLICATION_JSON)
@@ -142,7 +140,6 @@ class RateLimitFilterWebTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
 
-        // Different authenticated user from the same IP is unaffected
         mockMvc.perform(post("/api/recommendations/generate")
                         .header("Authorization", "Bearer " + mentorToken))
                 .andExpect(status().isCreated());

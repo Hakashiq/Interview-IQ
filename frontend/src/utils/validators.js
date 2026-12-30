@@ -1,12 +1,5 @@
-/**
- * Centralized Form & Input Validation Utilities
- * Matching backend constraints and standard client-side safeguards.
- */
-
-// Email regex adhering to standard RFC 5322 specifications
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
 
-// Standard phone format permitting international plus and 7-15 digits
 const PHONE_REGEX = /^\+?[0-9\s\-()]{7,20}$/;
 
 export function isValidEmail(email = '') {

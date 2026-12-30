@@ -1,10 +1,9 @@
 from pydantic import BaseModel
 from typing import List, Optional, Dict
 
-# Resume Schemas
 class ResumeParseRequest(BaseModel):
-    file_content: str  # Base64 encoded file content
-    file_type: str     # pdf or docx
+    file_content: str
+    file_type: str
 
 class ExtractedResume(BaseModel):
     name: Optional[str] = None
@@ -20,13 +19,14 @@ class ExtractedResume(BaseModel):
 class ResumeParseResponse(BaseModel):
     raw_text: str
     extracted_data: ExtractedResume
+    source: str = "gemini"
 
 class ResumeScoreRequest(BaseModel):
     text: str
     skills: List[str]
 
 class ResumeSuggestion(BaseModel):
-    priority: str  # high, medium, low
+    priority: str
     title: str
     description: str
 
@@ -40,8 +40,8 @@ class ResumeScoreResponse(BaseModel):
     improvements: List[ResumeSuggestion]
     section_scores: Dict[str, int]
     final_resume_content: str
+    source: str = "gemini"
 
-# Question Schemas
 class QuestionGenerateRequest(BaseModel):
     skills: List[str]
     job_role: str = "Software Engineer"
@@ -53,8 +53,8 @@ class GeneratedQuestion(BaseModel):
     ideal_answer: str
     difficulty: str
     category: str
+    source: str = "gemini"
 
-# Evaluation Schemas
 class EvaluateAnswerRequest(BaseModel):
     question: str
     ideal_answer: str
@@ -71,8 +71,8 @@ class EvaluationResponse(BaseModel):
     strengths: str
     weaknesses: str
     improvements: str
+    source: str = "gemini"
 
-# Communication Schemas
 class CommunicationAnalysisRequest(BaseModel):
     transcript: str
 
@@ -84,8 +84,8 @@ class CommunicationAnalysisResponse(BaseModel):
     sentence_structure_score: int
     overall_communication_score: int
     suggestions: List[str]
+    source: str = "gemini"
 
-# Recommendation Schemas
 class RecommendationRequest(BaseModel):
     user_skills: List[str]
     interview_scores: List[Dict]
@@ -95,3 +95,4 @@ class RecommendationResponse(BaseModel):
     dsa_topics: List[str]
     interview_topics: List[str]
     weekly_roadmap: List[Dict[str, str]]
+    source: str = "gemini"

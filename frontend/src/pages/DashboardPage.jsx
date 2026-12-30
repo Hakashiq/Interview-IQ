@@ -29,7 +29,6 @@ export default function DashboardPage() {
         const historyRes = await api.get('/interviews/history');
         setInterviews(historyRes.data || []);
       } catch {
-        // No interview history
       }
 
       try {
@@ -37,7 +36,6 @@ export default function DashboardPage() {
         const skills = resumeRes.data?.skills || resumeRes.data?.extractedSkills || [];
         setResumeSkills(Array.isArray(skills) ? skills : []);
       } catch {
-        // No resume uploaded
       }
 
       setLoading(false);
@@ -97,7 +95,6 @@ export default function DashboardPage() {
     return date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
-  // Cadence Tracker
   const calculateStreak = () => {
     if (interviews.length === 0) return { currentStreak: 0, maxStreak: 0, weekDays: [] };
 
@@ -184,8 +181,7 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="space-y-6 max-w-7xl mx-auto">
-        
-        {/* View Header: Clean MeetingIQ Orientation */}
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/5 text-slate-700 text-[11px] font-medium border border-slate-200/90 mb-1.5">
@@ -218,7 +214,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* MeetingIQ Bento Metric Readouts */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {stats.map((stat) => {
             const Icon = stat.icon;
@@ -255,7 +250,6 @@ export default function DashboardPage() {
           })}
         </div>
 
-        {/* Weekly Assessment Cadence (MeetingIQ Strip) */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-center gap-3.5">
             <div className="w-10 h-10 rounded-xl border border-amber-200/80 bg-amber-50 flex items-center justify-center text-amber-600 flex-shrink-0 shadow-xs">
@@ -304,7 +298,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Scheduled Sessions Alert Card */}
         {scheduledInterviews.length > 0 && (
           <div className="space-y-3">
             <h2 className="text-xs font-mono font-medium text-slate-500 flex items-center gap-1.5">
@@ -342,10 +335,8 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Quick Launch & Recent Sessions Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          
-          {/* Quick Launch Role Studio */}
+
           <div className="lg:col-span-7 bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card space-y-5">
             <div className="flex items-center justify-between">
               <div>
@@ -401,7 +392,6 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Recent History Bento */}
           <div className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card space-y-4">
             <div className="flex items-center justify-between">
               <div>

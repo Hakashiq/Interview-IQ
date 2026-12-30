@@ -1,8 +1,5 @@
 package com.interviewiq.config;
 
-/**
- * Centralized Spring Cache names used across InterviewIQ services.
- */
 public final class CacheNames {
 
     public static final String QUESTIONS = "questions";

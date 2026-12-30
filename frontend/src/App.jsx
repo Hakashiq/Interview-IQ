@@ -106,14 +106,11 @@ function PublicRoute({ children }) {
 function AppRoutes() {
   return (
     <Routes>
-      {/* Home Route */}
       <Route path="/" element={<HomePage />} />
 
-      {/* Public Routes */}
       <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
       <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
 
-      {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
       <Route path="/resume" element={<ProtectedRoute><ResumeUploadPage /></ProtectedRoute>} />
       <Route path="/interviews" element={<ProtectedRoute><InterviewPage /></ProtectedRoute>} />
@@ -127,7 +124,6 @@ function AppRoutes() {
       <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
       <Route path="/mentor" element={<MentorRoute><MentorHubPage /></MentorRoute>} />
 
-      {/* Fallback */}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

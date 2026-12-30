@@ -57,7 +57,6 @@ export default function Sidebar() {
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full bg-white text-slate-800 border-r border-slate-200/90">
-      {/* Brand & Collapse Header */}
       <div className="h-16 px-4 border-b border-slate-200/80 flex items-center justify-between gap-2 flex-shrink-0">
         <Link to="/" className="flex items-center min-w-0 hover:opacity-95 transition-opacity group">
           <BrandLogo size="md" showWordmark={!collapsed} showTagline={!collapsed} />
@@ -71,12 +70,11 @@ export default function Sidebar() {
         </button>
       </div>
 
-      {/* Navigation List */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         <div className={`px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 ${collapsed ? 'text-center' : ''}`}>
           {collapsed ? '···' : 'Platform'}
         </div>
-        
+
         {navItems.map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
@@ -105,7 +103,7 @@ export default function Sidebar() {
         <div className={`px-2.5 pt-5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 ${collapsed ? 'text-center' : ''}`}>
           {collapsed ? '···' : 'Account'}
         </div>
-        
+
         {accountItems.map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
@@ -196,7 +194,6 @@ export default function Sidebar() {
         )}
       </nav>
 
-      {/* Footer Profile & Logout */}
       <div className="p-3 border-t border-slate-200/80 bg-slate-50/50 flex-shrink-0">
         <div className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : 'justify-between'}`}>
           <div className="flex items-center gap-2.5 min-w-0">
@@ -226,7 +223,6 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* Mobile Top Bar */}
       <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b border-slate-200/90 z-40 flex items-center justify-between px-4">
         <Link to="/" className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-slate-900 flex items-center justify-center text-white font-mono text-xs font-bold shadow-xs">
@@ -242,7 +238,6 @@ export default function Sidebar() {
         </button>
       </div>
 
-      {/* Mobile Drawer Overlay */}
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
@@ -252,7 +247,6 @@ export default function Sidebar() {
         </div>
       )}
 
-      {/* Desktop Persistent Sidebar */}
       <aside
         className={`hidden lg:block fixed top-0 left-0 bottom-0 z-30 transition-[width] duration-200 ease-out ${
           collapsed ? 'w-20' : 'w-64'

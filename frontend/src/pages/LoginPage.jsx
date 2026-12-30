@@ -98,13 +98,11 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#FAFAFC] flex items-center justify-center py-12 px-4 selection:bg-slate-200 relative overflow-hidden">
-      
-      {/* Ambient Radial Mesh (MeetingIQ style) */}
+
       <div className="absolute inset-0 top-0 h-[500px] bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(59,130,246,0.08),rgba(255,255,255,0))] pointer-events-none" />
 
       <div className="w-full max-w-sm space-y-6 relative z-10">
-        
-        {/* Brand Header */}
+
         <div className="text-center space-y-2">
           <Link to="/" className="inline-flex items-center gap-2 mb-1 group">
             <BrandLogo size="md" showWordmark={true} showTagline={false} />
@@ -117,11 +115,9 @@ export default function LoginPage() {
           <p className="text-xs text-slate-500">Access your assessment dashboard and evaluation history</p>
         </div>
 
-        {/* Card Container (MeetingIQ Bento Card) */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-card space-y-5">
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            
-            {/* Email Field */}
+
             <div>
               <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Email Address
@@ -154,7 +150,6 @@ export default function LoginPage() {
               )}
             </div>
 
-            {/* Password Field */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
@@ -200,7 +195,6 @@ export default function LoginPage() {
               )}
             </div>
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={loading}
@@ -220,7 +214,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Registration Link */}
           <div className="pt-4 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-500">
               Don&apos;t have an account?{' '}
@@ -231,7 +224,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Footer */}
         <p className="text-center text-slate-400 text-[11px] font-mono">
           InterviewIQ Assessment Platform · v2.5
         </p>

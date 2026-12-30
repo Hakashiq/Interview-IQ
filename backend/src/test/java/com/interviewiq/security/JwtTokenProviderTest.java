@@ -17,8 +17,8 @@ class JwtTokenProviderTest {
     void setUp() {
         jwtTokenProvider = new JwtTokenProvider();
         ReflectionTestUtils.setField(jwtTokenProvider, "jwtSecret", testSecret);
-        ReflectionTestUtils.setField(jwtTokenProvider, "accessTokenExpiration", 3600000L); // 1 hour
-        ReflectionTestUtils.setField(jwtTokenProvider, "refreshTokenExpiration", 86400000L); // 24 hours
+        ReflectionTestUtils.setField(jwtTokenProvider, "accessTokenExpiration", 3600000L);
+        ReflectionTestUtils.setField(jwtTokenProvider, "refreshTokenExpiration", 86400000L);
     }
 
     @Test
@@ -43,7 +43,6 @@ class JwtTokenProviderTest {
     @Test
     @DisplayName("Should reject expired token")
     void testValidateExpiredToken() {
-        // Set expiration to negative value (already expired)
         ReflectionTestUtils.setField(jwtTokenProvider, "accessTokenExpiration", -1000L);
         String expiredToken = jwtTokenProvider.generateAccessToken("expired@example.com");
 

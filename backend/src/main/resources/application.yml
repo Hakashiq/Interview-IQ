@@ -46,12 +46,11 @@ spring:
     virtual:
       enabled: false
 
-# Application Specific Configurations
 app:
   jwt:
-    secret: ${APP_JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351655468576D5A7134743777217A25432A46}
-    access-token-expiration: ${APP_JWT_ACCESS_TOKEN_EXPIRATION:86400000}    # 24 hours
-    refresh-token-expiration: ${APP_JWT_REFRESH_TOKEN_EXPIRATION:604800000}  # 7 days
+    secret: ${APP_JWT_SECRET}
+    access-token-expiration: ${APP_JWT_ACCESS_TOKEN_EXPIRATION:86400000}
+    refresh-token-expiration: ${APP_JWT_REFRESH_TOKEN_EXPIRATION:604800000}
 
   ai-service:
     url: ${AI_SERVICE_URL:http://localhost:8000}

@@ -8,9 +8,6 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
-/**
- * Coordinates safe cache invalidation across services when underlying entities change.
- */
 @Service
 public class CacheInvalidationService {
 

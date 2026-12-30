@@ -17,10 +17,6 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.HexFormat;
 
-/**
- * Redis-backed JWT access-token blacklist storing SHA-256 token fingerprints
- * with TTL matching each token's remaining validity period.
- */
 @Service
 public class RedisTokenBlacklistService implements TokenBlacklistService {
 

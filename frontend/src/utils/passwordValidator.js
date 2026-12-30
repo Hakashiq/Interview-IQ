@@ -1,13 +1,3 @@
-/**
- * Centralized Password Complexity Validator
- * Rules:
- *  - Minimum 8 characters (max 50)
- *  - At least one uppercase letter (A-Z)
- *  - At least one lowercase letter (a-z)
- *  - At least one number (0-9)
- *  - At least one special character (!@#$%^&*...)
- */
-
 export const PASSWORD_RULES = [
   { id: 'length', label: 'At least 8 characters', test: (p) => p.length >= 8 },
   { id: 'uppercase', label: 'One uppercase letter (A-Z)', test: (p) => /[A-Z]/.test(p) },

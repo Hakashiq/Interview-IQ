@@ -115,13 +115,11 @@ public class InstituteServiceImpl implements InstituteService {
             seenNames.add(inst.getName().toLowerCase());
         }
 
-        // If fewer than 10 results in database, search the 38,000+ live college directory
         if (responses.size() < 10 && !directoryRecords.isEmpty()) {
             for (CollegeRecord record : directoryRecords) {
                 if (record.getName() != null && record.getName().toLowerCase().contains(sanitizedQuery)) {
                     String normName = record.getName().toLowerCase();
                     if (!seenNames.contains(normName)) {
-                        // Persist or resolve to provide an official database ID
                         Institute inst = instituteRepository.findByNameIgnoreCase(record.getName())
                                 .orElseGet(() -> instituteRepository.save(Institute.builder()
                                         .name(record.getName())

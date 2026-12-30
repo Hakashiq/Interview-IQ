@@ -7,9 +7,6 @@ import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.stereotype.Service;
 
-/**
- * Performs live Redis connectivity checks using RedisConnectionFactory.
- */
 @Service
 public class RedisHealthService {
 
@@ -21,11 +18,6 @@ public class RedisHealthService {
         this.connectionFactoryProvider = connectionFactoryProvider;
     }
 
-    /**
-     * Verifies Redis connectivity by issuing a PING command.
-     *
-     * @return "UP" when Redis responds with PONG, otherwise "DOWN"
-     */
     public String checkHealth() {
         RedisConnectionFactory factory = connectionFactoryProvider.getIfAvailable();
         if (factory == null) {

@@ -26,7 +26,7 @@ public class NotificationScheduler {
         this.notificationService = notificationService;
     }
 
-    @Scheduled(cron = "0 * * * * *") // Runs every minute
+    @Scheduled(cron = "0 * * * * *")
     @Transactional
     public void sendUpcomingInterviewAlerts() {
         logger.debug("Checking for upcoming scheduled interviews...");
@@ -37,7 +37,6 @@ public class NotificationScheduler {
 
         for (Interview interview : scheduledInterviews) {
             if (interview.getScheduledAt() != null && !interview.getNotified30m()) {
-                // If the scheduled time is within the next 30 minutes (and hasn't already passed)
                 if (interview.getScheduledAt().isBefore(alertThreshold) && interview.getScheduledAt().isAfter(now)) {
                     try {
                         notificationService.createNotification(

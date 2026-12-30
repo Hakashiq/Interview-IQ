@@ -44,7 +44,6 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) throws Exception {
-            // Seed Institutes
             if (instituteRepository.count() == 0) {
                 List<Institute> institutes = List.of(
                     Institute.builder().name("Indian Institute of Technology Bombay").code("IITB").city("Mumbai").state("Maharashtra").country("India").status("VERIFIED").build(),
@@ -75,7 +74,6 @@ public class DataSeeder implements CommandLineRunner {
                 logger.info("Institutes seeded: {} entries", institutes.size());
             }
 
-            // Seed Roles
             List<String> rolesToSeed = List.of(
                 "ROLE_STUDENT", "ROLE_ADMIN", "ROLE_MENTOR",
                 "ROLE_SUPER_ADMIN", "ROLE_MODERATOR",
@@ -88,7 +86,6 @@ public class DataSeeder implements CommandLineRunner {
             }
             logger.info("Roles seeded successfully");
 
-            // Seed Admin User
             if (!userRepository.existsByEmail("admin@interviewiq.com")) {
                 Role adminRole = roleRepository.findByName("ROLE_ADMIN").orElseThrow();
 
@@ -103,7 +100,6 @@ public class DataSeeder implements CommandLineRunner {
                 logger.info("Admin user seeded: admin@interviewiq.com / Admin@123");
             }
 
-            // Seed Mentor User
             if (!userRepository.existsByEmail("mentor@interviewiq.com")) {
                 Role mentorRole = roleRepository.findByName("ROLE_MENTOR").orElseThrow();
 
@@ -118,7 +114,6 @@ public class DataSeeder implements CommandLineRunner {
                 logger.info("Mentor user seeded: mentor@interviewiq.com / Mentor@123");
             }
 
-            // Seed Student User
             if (!userRepository.existsByEmail("student@interviewiq.com")) {
                 Role studentRole = roleRepository.findByName("ROLE_STUDENT").orElseThrow();
 
@@ -133,7 +128,6 @@ public class DataSeeder implements CommandLineRunner {
                 logger.info("Student user seeded: student@interviewiq.com / Student@123");
             }
 
-            // Seed Skills
             List<String[]> skills = List.of(
                 new String[]{"Java", "LANGUAGE"}, new String[]{"Python", "LANGUAGE"},
                 new String[]{"JavaScript", "LANGUAGE"}, new String[]{"TypeScript", "LANGUAGE"},
@@ -159,7 +153,6 @@ public class DataSeeder implements CommandLineRunner {
                 logger.info("Skills seeded: {} entries", skills.size());
             }
 
-            // Seed Categories
             List<String[]> categories = List.of(
                 new String[]{"Java", "TECHNICAL"}, new String[]{"OOP", "TECHNICAL"},
                 new String[]{"Collections", "TECHNICAL"}, new String[]{"Spring Boot", "TECHNICAL"},
@@ -179,12 +172,10 @@ public class DataSeeder implements CommandLineRunner {
                 logger.info("Categories seeded: {} entries", categories.size());
             }
 
-            // Seed Questions
             long questionCount = (long) entityManager.createQuery("SELECT COUNT(q) FROM Question q").getSingleResult();
             if (questionCount == 0) {
                 entityManager.flush();
 
-                // Look up categories
                 Category javaCategory = (Category) entityManager.createQuery("SELECT c FROM Category c WHERE c.name = 'Java'").getSingleResult();
                 Category oopCategory = (Category) entityManager.createQuery("SELECT c FROM Category c WHERE c.name = 'OOP'").getSingleResult();
                 Category springBootCategory = (Category) entityManager.createQuery("SELECT c FROM Category c WHERE c.name = 'Spring Boot'").getSingleResult();
@@ -198,7 +189,6 @@ public class DataSeeder implements CommandLineRunner {
 
                 int count = 0;
 
-                // Java Questions
                 entityManager.persist(Question.builder().questionText("What is the difference between == and .equals() in Java?")
                         .idealAnswer("The == operator compares object references (memory addresses), while .equals() compares the actual content/values of objects. For primitive types, == compares values directly. The .equals() method can be overridden to provide custom comparison logic.")
                         .difficulty("EASY").type("TECHNICAL").category(javaCategory).aiGenerated(false).build());
@@ -219,7 +209,6 @@ public class DataSeeder implements CommandLineRunner {
                         .difficulty("HARD").type("TECHNICAL").category(javaCategory).aiGenerated(false).build());
                 count += 6;
 
-                // OOP Questions
                 entityManager.persist(Question.builder().questionText("What are the four pillars of Object-Oriented Programming?")
                         .idealAnswer("The four pillars are: 1) Encapsulation - bundling data and methods, hiding internal state. 2) Abstraction - showing only essential features, hiding complexity. 3) Inheritance - creating new classes from existing ones, promoting code reuse. 4) Polymorphism - objects taking many forms, method overriding/overloading.")
                         .difficulty("EASY").type("TECHNICAL").category(oopCategory).aiGenerated(false).build());
@@ -237,7 +226,6 @@ public class DataSeeder implements CommandLineRunner {
                         .difficulty("HARD").type("TECHNICAL").category(oopCategory).aiGenerated(false).build());
                 count += 5;
 
-                // Spring Boot Questions
                 entityManager.persist(Question.builder().questionText("What is Spring Boot and how does it differ from Spring Framework?")
                         .idealAnswer("Spring Boot is an opinionated framework built on top of Spring that simplifies configuration through auto-configuration, starter dependencies, and embedded servers. Unlike Spring Framework which requires extensive XML/Java configuration, Spring Boot provides sensible defaults and reduces boilerplate code.")
                         .difficulty("EASY").type("TECHNICAL").category(springBootCategory).aiGenerated(false).build());
@@ -258,7 +246,6 @@ public class DataSeeder implements CommandLineRunner {
                         .difficulty("HARD").type("TECHNICAL").category(springBootCategory).aiGenerated(false).build());
                 count += 6;
 
-                // SQL Questions
                 entityManager.persist(Question.builder().questionText("What is the difference between INNER JOIN, LEFT JOIN, RIGHT JOIN, and FULL OUTER JOIN?")
                         .idealAnswer("INNER JOIN returns matching rows from both tables. LEFT JOIN returns all rows from left table and matched rows from right (NULL for non-matches). RIGHT JOIN is the opposite. FULL OUTER JOIN returns all rows from both tables, with NULLs where no match exists.")
                         .difficulty("EASY").type("TECHNICAL").category(sqlCategory).aiGenerated(false).build());
@@ -279,7 +266,6 @@ public class DataSeeder implements CommandLineRunner {
                         .difficulty("MEDIUM").type("TECHNICAL").category(sqlCategory).aiGenerated(false).build());
                 count += 6;
 
-                // DSA Questions
                 entityManager.persist(Question.builder().questionText("What is the difference between Array and LinkedList?")
                         .idealAnswer("Arrays provide O(1) random access with contiguous memory but O(n) insertion/deletion. LinkedLists provide O(1) insertion/deletion at known positions but O(n) access. Arrays have better cache locality. LinkedLists use extra memory for pointers. Choose arrays for random access, LinkedLists for frequent insertions/deletions.")
                         .difficulty("EASY").type("TECHNICAL").category(dsaCategory).aiGenerated(false).build());
@@ -297,7 +283,6 @@ public class DataSeeder implements CommandLineRunner {
                         .difficulty("MEDIUM").type("TECHNICAL").category(dsaCategory).aiGenerated(false).build());
                 count += 5;
 
-                // System Design Questions
                 entityManager.persist(Question.builder().questionText("What is the difference between monolithic and microservices architecture?")
                         .idealAnswer("Monolithic: single deployable unit, simpler to develop initially, harder to scale independently. Microservices: independently deployable services, better scalability, technology diversity, but adds complexity in communication, data consistency, and deployment. Choose based on team size, scale requirements, and domain complexity.")
                         .difficulty("EASY").type("TECHNICAL").category(systemDesignCategory).aiGenerated(false).build());
@@ -315,7 +300,6 @@ public class DataSeeder implements CommandLineRunner {
                         .difficulty("HARD").type("TECHNICAL").category(systemDesignCategory).aiGenerated(false).build());
                 count += 5;
 
-                // REST API Questions
                 entityManager.persist(Question.builder().questionText("What are the main HTTP methods and when should each be used?")
                         .idealAnswer("GET: retrieve resources (idempotent, safe). POST: create resources. PUT: full update/replace (idempotent). PATCH: partial update. DELETE: remove resources (idempotent). HEAD: like GET but no body. OPTIONS: describe communication options. Follow REST conventions for predictable APIs.")
                         .difficulty("EASY").type("TECHNICAL").category(restApiCategory).aiGenerated(false).build());
@@ -333,7 +317,6 @@ public class DataSeeder implements CommandLineRunner {
                         .difficulty("MEDIUM").type("TECHNICAL").category(restApiCategory).aiGenerated(false).build());
                 count += 5;
 
-                // React Questions
                 entityManager.persist(Question.builder().questionText("What is the Virtual DOM and how does React use it?")
                         .idealAnswer("Virtual DOM is a lightweight JavaScript representation of the real DOM. When state changes, React creates a new Virtual DOM tree, diffs it with the previous one (reconciliation), and updates only changed parts in the real DOM (batch updates). This minimizes expensive DOM operations and improves performance.")
                         .difficulty("EASY").type("TECHNICAL").category(reactCategory).aiGenerated(false).build());
@@ -351,7 +334,6 @@ public class DataSeeder implements CommandLineRunner {
                         .difficulty("HARD").type("TECHNICAL").category(reactCategory).aiGenerated(false).build());
                 count += 5;
 
-                // HR Questions
                 entityManager.persist(Question.builder().questionText("Tell me about yourself.")
                         .idealAnswer("Structure: Present (current role/studies), Past (relevant experience), Future (career goals aligned with position). Keep it 2-3 minutes. Focus on professional aspects, key achievements, and how your background makes you a great fit for this role. Be concise and confident.")
                         .difficulty("EASY").type("HR").category(hrCategory).aiGenerated(false).build());
@@ -369,7 +351,6 @@ public class DataSeeder implements CommandLineRunner {
                         .difficulty("MEDIUM").type("HR").category(hrCategory).aiGenerated(false).build());
                 count += 5;
 
-                // Behavioral Questions
                 entityManager.persist(Question.builder().questionText("Tell me about a time you faced a challenging problem at work/project.")
                         .idealAnswer("Use STAR method: Situation (context), Task (your responsibility), Action (specific steps taken), Result (measurable outcome). Example: Faced a production outage, identified root cause through log analysis, implemented fix and added monitoring, reduced downtime by 80%. Show problem-solving and composure under pressure.")
                         .difficulty("EASY").type("BEHAVIORAL").category(behavioralCategory).aiGenerated(false).build());
@@ -387,13 +368,12 @@ public class DataSeeder implements CommandLineRunner {
                         .difficulty("EASY").type("BEHAVIORAL").category(behavioralCategory).aiGenerated(false).build());
                 count += 5;
 
-                // Seed System Configurations
                 long configCount = (long) entityManager.createQuery("SELECT COUNT(s) FROM SystemConfig s").getSingleResult();
                 if (configCount == 0) {
                     entityManager.persist(SystemConfig.builder().configKey("platform_name").configValue("InterviewIQ").build());
                     entityManager.persist(SystemConfig.builder().configKey("platform_logo").configValue("IQ").build());
                     entityManager.persist(SystemConfig.builder().configKey("default_ai_provider").configValue("gemini").build());
-                    entityManager.persist(SystemConfig.builder().configKey("default_ai_model").configValue("gemini-2.0-flash").build());
+                    entityManager.persist(SystemConfig.builder().configKey("default_ai_model").configValue("gemini-3.8-flash").build());
                     entityManager.persist(SystemConfig.builder().configKey("ats_passing_score").configValue("7.0").build());
                     entityManager.persist(SystemConfig.builder().configKey("fraud_integrity_threshold").configValue("0.8").build());
                     entityManager.persist(SystemConfig.builder().configKey("max_daily_interviews").configValue("10").build());
@@ -402,7 +382,6 @@ public class DataSeeder implements CommandLineRunner {
                     logger.info("System configs seeded successfully");
                 }
 
-                // Seed Interview Templates
                 long templateCount = (long) entityManager.createQuery("SELECT COUNT(i) FROM InterviewTemplate i").getSingleResult();
                 if (templateCount == 0) {
                     entityManager.persist(InterviewTemplate.builder()
@@ -435,7 +414,6 @@ public class DataSeeder implements CommandLineRunner {
                     logger.info("Interview templates seeded successfully");
                 }
 
-                // Seed User Feedbacks
                 long feedbackCount = (long) entityManager.createQuery("SELECT COUNT(f) FROM UserFeedback f").getSingleResult();
                 if (feedbackCount == 0) {
                     entityManager.persist(UserFeedback.builder()
@@ -457,7 +435,6 @@ public class DataSeeder implements CommandLineRunner {
                     logger.info("User feedbacks seeded successfully");
                 }
 
-                // Seed Audit Logs
                 long auditCount = (long) entityManager.createQuery("SELECT COUNT(a) FROM AuditLog a").getSingleResult();
                 if (auditCount == 0) {
                     entityManager.persist(AuditLog.builder()
@@ -475,7 +452,6 @@ public class DataSeeder implements CommandLineRunner {
                     logger.info("Audit logs seeded successfully");
                 }
 
-                // Seed Violations
                 long violationCount = (long) entityManager.createQuery("SELECT COUNT(v) FROM Violation v").getSingleResult();
                 if (violationCount == 0) {
                     entityManager.persist(Violation.builder()
@@ -495,7 +471,6 @@ public class DataSeeder implements CommandLineRunner {
                     logger.info("Violations seeded successfully");
                 }
 
-                // Seed Prompts
                 long promptCount = (long) entityManager.createQuery("SELECT COUNT(p) FROM AdminPrompt p").getSingleResult();
                 if (promptCount == 0) {
                     entityManager.persist(AdminPrompt.builder()

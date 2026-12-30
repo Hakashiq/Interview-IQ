@@ -17,7 +17,7 @@ export default function HomePage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeFaq, setActiveFaq] = useState(null);
   const [selectedRoleTab, setSelectedRoleTab] = useState('sde');
-  const [previewTab, setPreviewTab] = useState('interview'); // 'interview' | 'rubric' | 'resume'
+  const [previewTab, setPreviewTab] = useState('interview');
 
   const toggleFaq = (index) => {
     setActiveFaq(activeFaq === index ? null : index);
@@ -79,18 +79,14 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#FAFAFC] text-slate-900 selection:bg-slate-900 selection:text-white relative overflow-x-hidden">
-      
-      {/* Background Architectural Grid & Subtle Ambient Glow */}
+
       <div className="absolute inset-0 top-0 h-[720px] bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(59,130,246,0.08),rgba(255,255,255,0))] pointer-events-none" />
       <div className="absolute inset-0 bg-dot-pattern [background-size:20px_20px] opacity-[0.45] pointer-events-none h-[900px]" />
 
-      {/* Navigation Header with Neural Intelligence Symbol */}
       <LandingNavbar />
 
-      {/* Hero Section - Adapted from MeetingIQ */}
       <section className="relative pt-16 sm:pt-24 pb-16 lg:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
-        
-        {/* Eyebrow Announcement Pill */}
+
         <div className="inline-flex items-center justify-center mb-6 sm:mb-8">
           <div className="eyebrow-pill group cursor-pointer" onClick={() => navigate('/register')}>
             <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
@@ -101,7 +97,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Display Headline */}
         <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold text-slate-900 tracking-tight max-w-4xl mx-auto leading-[1.08]">
           Master Your Tech Screening With{' '}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-slate-900">
@@ -109,12 +104,10 @@ export default function HomePage() {
           </span>
         </h1>
 
-        {/* Subtitle */}
         <p className="mt-6 text-base sm:text-lg lg:text-xl text-slate-600 max-w-2xl mx-auto leading-relaxed">
           Experience real-time voice questions, instant 5-pillar rubric feedback, and 100% on-device WASM proctoring calibrated to Google, Amazon, and top tech standards.
         </p>
 
-        {/* Call to Actions */}
         <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4">
           <button
             onClick={() => navigate(user ? '/interviews' : '/register')}
@@ -132,7 +125,6 @@ export default function HomePage() {
           </a>
         </div>
 
-        {/* Micro-Trust Guarantees */}
         <div className="mt-5 flex items-center justify-center gap-6 text-[11px] text-slate-500 font-medium">
           <span className="flex items-center gap-1.5">
             <HiOutlineCheck className="w-3.5 h-3.5 text-emerald-600" /> No credit card required
@@ -145,11 +137,9 @@ export default function HomePage() {
           </span>
         </div>
 
-        {/* Hero Interactive Studio Mockup - The Centerpiece */}
         <div id="studio-preview" className="mt-14 sm:mt-20 max-w-5xl mx-auto">
           <div className="bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-preview overflow-hidden text-left relative">
-            
-            {/* Window Header */}
+
             <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-red-400/80" />
@@ -160,7 +150,6 @@ export default function HomePage() {
                 </span>
               </div>
 
-              {/* Interactive Preview Tabs */}
               <div className="flex items-center p-0.5 bg-slate-200/70 rounded-full border border-slate-200 text-xs">
                 <button
                   onClick={() => setPreviewTab('interview')}
@@ -195,10 +184,8 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Mockup Tab 1: Live Voice Studio */}
             {previewTab === 'interview' && (
               <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-slate-50/30">
-                {/* Left Column: AI Interviewer & Question Prompt */}
                 <div className="lg:col-span-7 space-y-4">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-200/80">
                     <div className="flex items-center gap-3">
@@ -213,7 +200,6 @@ export default function HomePage() {
                         <p className="text-[11px] text-slate-500 font-mono">Backend Engineering · Question 2 of 5</p>
                       </div>
                     </div>
-                    {/* Simulated Voice Waveform */}
                     <div className="flex items-center gap-1 h-5">
                       <span className="w-1 bg-blue-600 rounded-full animate-bounce h-4" />
                       <span className="w-1 bg-blue-600 rounded-full animate-bounce h-5 [animation-delay:0.1s]" />
@@ -230,7 +216,6 @@ export default function HomePage() {
                     </p>
                   </div>
 
-                  {/* Candidate Real-Time Audio Transcript Box */}
                   <div className="bg-slate-100/80 p-4 rounded-2xl border border-slate-200/80">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
@@ -245,9 +230,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                {/* Right Column: Proctoring & Calibrated Metrics */}
                 <div className="lg:col-span-5 space-y-4">
-                  {/* Client-Side Camera & Gaze Tracker */}
                   <div className="bg-slate-900 rounded-2xl p-4 text-white relative overflow-hidden shadow-xs">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">
@@ -268,7 +251,6 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  {/* Real-time calibration chip */}
                   <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-card space-y-2.5">
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-900">
                       <span>Live Scoring Confidence</span>
@@ -285,7 +267,6 @@ export default function HomePage() {
               </div>
             )}
 
-            {/* Mockup Tab 2: 5-Pillar Scorecard */}
             {previewTab === 'rubric' && (
               <div className="p-6 sm:p-8 bg-slate-50/30">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
@@ -322,7 +303,6 @@ export default function HomePage() {
               </div>
             )}
 
-            {/* Mockup Tab 3: Resume ATS Scanner */}
             {previewTab === 'resume' && (
               <div className="p-6 sm:p-8 bg-slate-50/30 space-y-4">
                 <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-card flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -353,7 +333,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Social Proof Stats Bar */}
         <div className="mt-16 sm:mt-24 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 text-center">
           <div className="bento-card p-6">
             <div className="text-3xl sm:text-4xl font-bold font-mono text-slate-900">15,000+</div>
@@ -379,7 +358,6 @@ export default function HomePage() {
 
       </section>
 
-      {/* Bento Grid Feature Presentation */}
       <section id="features" className="py-20 lg:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-200/80">
         <div className="text-center max-w-2xl mx-auto mb-14">
           <span className="eyebrow-pill mb-3">Core Engineering</span>
@@ -391,10 +369,8 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* Asymmetric Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-          
-          {/* Bento 1: Large 2-column feature */}
+
           <div className="md:col-span-7 bento-card flex flex-col justify-between">
             <div>
               <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4 border border-blue-200/80 shadow-xs">
@@ -414,7 +390,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Bento 2: 1-column feature */}
           <div className="md:col-span-5 bento-card flex flex-col justify-between">
             <div>
               <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-4 border border-violet-200/80 shadow-xs">
@@ -433,7 +408,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Bento 3: 1-column feature */}
           <div className="md:col-span-5 bento-card flex flex-col justify-between">
             <div>
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 border border-emerald-200/80 shadow-xs">
@@ -452,7 +426,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Bento 4: Large 2-column feature */}
           <div className="md:col-span-7 bento-card flex flex-col justify-between">
             <div>
               <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center mb-4 shadow-xs">
@@ -475,10 +448,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Interactive Role Tracks Section */}
       <section id="role-tracks" className="py-20 lg:py-28 bg-slate-100/60 border-t border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
+
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="eyebrow-pill mb-3">Calibration Tracks</span>
             <h2 className="text-3xl sm:text-5xl font-bold text-slate-900 tracking-tight">
@@ -489,7 +461,6 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* Segmented Track Switcher */}
           <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
             {Object.keys(roleTracks).map((key) => (
               <button
@@ -506,7 +477,6 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* Role Preview Card */}
           <div className="bento-card max-w-4xl mx-auto bg-white p-8">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-5 border-b border-slate-200/80">
               <div>
@@ -549,7 +519,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3-Step Workflow / How It Works Section */}
       <section id="how-it-works" className="py-20 lg:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-200/80 relative">
         <div id="workflow" className="absolute -top-20" aria-hidden="true" />
         <div className="text-center max-w-2xl mx-auto mb-16">
@@ -595,7 +564,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* FAQ Section */}
       <section id="faq" className="py-20 lg:py-28 bg-slate-100/60 border-t border-slate-200/80">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
@@ -633,7 +601,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Bottom Conversion CTA Banner - MeetingIQ Style */}
       <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-slate-900 rounded-3xl p-10 sm:p-16 text-center text-white relative overflow-hidden shadow-2xl">
           <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
@@ -668,7 +635,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Clean Minimal Footer */}
       <footer className="border-t border-slate-200/80 bg-white py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">

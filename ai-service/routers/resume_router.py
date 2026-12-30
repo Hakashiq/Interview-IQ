@@ -4,7 +4,7 @@ import logging
 import re
 from fastapi import APIRouter
 from models.schemas import ResumeParseRequest, ExtractedResume, ResumeParseResponse, ResumeScoreRequest, ResumeScoreResponse, ResumeSuggestion
-from config import get_gemini_model
+from config import get_gemini_model, settings
 from utils import parse_gemini_json
 from typing import List, Dict, Optional, Any
 
@@ -13,18 +13,12 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 COMMON_SKILLS = [
-    # Languages
     "Java", "Python", "JavaScript", "TypeScript", "C++", "C#", "Go", "Golang", "Rust", "Ruby", "PHP", "Swift", "Kotlin", "Scala", "R",
-    # Frameworks
     "Spring Boot", "Spring", "React", "Angular", "Vue", "Node.js", "Express", "Django", "FastAPI", "Flask", "Laravel", "Ruby on Rails", "Next.js", "Nuxt.js",
-    # Databases
     "MySQL", "PostgreSQL", "Postgres", "MongoDB", "Redis", "SQLite", "Oracle", "Cassandra", "DynamoDB", "MariaDB", "Elasticsearch",
-    # Cloud & DevOps
     "AWS", "Azure", "GCP", "Google Cloud", "Docker", "Kubernetes", "Git", "GitHub", "Jenkins", "CI/CD", "Terraform", "Ansible", "Linux",
-    # Concepts
     "REST API", "GraphQL", "Microservices", "System Design", "DSA", "Data Structures", "Algorithms", "Machine Learning", "Deep Learning", "AI", "NLP", "Data Science", "SQL", "NoSQL"
 ]
-
 
 def _extract_text_from_pdf(file_bytes: bytes) -> str:
     """Extract text from PDF bytes using PyMuPDF (fitz)."""
@@ -35,13 +29,11 @@ def _extract_text_from_pdf(file_bytes: bytes) -> str:
             text_parts.append(page.get_text())
     return "\n".join(text_parts)
 
-
 def _extract_text_from_docx(file_bytes: bytes) -> str:
     """Extract text from DOCX bytes using python-docx."""
     from docx import Document
     doc = Document(io.BytesIO(file_bytes))
     return "\n".join([para.text for para in doc.paragraphs if para.text.strip()])
-
 
 SECTION_PATTERNS = {
     'summary': r'^(summary|professional summary|profile|about me|career objective|objective)\b',
@@ -52,7 +44,6 @@ SECTION_PATTERNS = {
     'certifications': r'^(certifications|certificates|licenses|courses|professional certifications)\b',
     'achievements': r'^(achievements|accomplishments|awards|honors|extracurricular activities|leadership|activities)\b'
 }
-
 
 def _extract_sections(raw_text: str) -> Dict[str, List[str]]:
     lines = [l.strip() for l in raw_text.split('\n') if l.strip()]
@@ -66,7 +57,7 @@ def _extract_sections(raw_text: str) -> Dict[str, List[str]]:
             if re.match(pattern, cleaned):
                 matched_sec = sec
                 break
-        
+
         if matched_sec:
             current_sec = matched_sec
             if current_sec not in sections:
@@ -77,7 +68,6 @@ def _extract_sections(raw_text: str) -> Dict[str, List[str]]:
             sections[current_sec].append(line)
 
     return sections
-
 
 def _merge_wrapped_lines(lines: List[str]) -> List[str]:
     merged = []
@@ -98,7 +88,6 @@ def _merge_wrapped_lines(lines: List[str]) -> List[str]:
         merged.append(current)
     return merged
 
-
 def _clean_bullet(b: str) -> str:
     b = b.strip().lstrip('•-*▪►– ').strip()
     if not b:
@@ -107,7 +96,6 @@ def _clean_bullet(b: str) -> str:
     if not b.endswith(('.', '!', '?')):
         b += '.'
     return b
-
 
 def _parse_projects_from_lines(proj_lines: List[str], detected_skills: List[str]) -> List[Dict[str, Any]]:
     projects = []
@@ -126,7 +114,7 @@ def _parse_projects_from_lines(proj_lines: List[str], detected_skills: List[str]
                 tech_stack = [s.strip() for s in re.split(r'[,|]', current_tech) if s.strip()]
             else:
                 tech_stack = [s for s in detected_skills if s.lower() in desc.lower()][:5]
-            
+
             projects.append({
                 "name": current_title,
                 "tech_stack": tech_stack if tech_stack else (detected_skills[:4] if detected_skills else ["Software Engineering"]),
@@ -170,7 +158,6 @@ def _parse_projects_from_lines(proj_lines: List[str], detected_skills: List[str]
     flush()
     return projects
 
-
 def _parse_education_lines(edu_lines: List[str]) -> List[Dict[str, Any]]:
     entries = []
     i = 0
@@ -179,7 +166,7 @@ def _parse_education_lines(edu_lines: List[str]) -> List[Dict[str, Any]]:
         if not line or line in ['•', '-', '*']:
             i += 1
             continue
-        
+
         deg = line
         inst = "University / College"
         year = "Completed"
@@ -203,7 +190,7 @@ def _parse_education_lines(edu_lines: List[str]) -> List[Dict[str, Any]]:
                     if gpa_match:
                         gpa = gpa_match.group(1)
                 i += 1
-        
+
         entries.append({
             "degree": deg,
             "institution": inst,
@@ -213,7 +200,6 @@ def _parse_education_lines(edu_lines: List[str]) -> List[Dict[str, Any]]:
         i += 1
     return entries
 
-
 def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> str:
     lines = [l.strip() for l in raw_text.split('\n') if l.strip()]
     if not lines:
@@ -221,7 +207,6 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
 
     sections = _extract_sections(raw_text)
 
-    # Extract Contact Information
     email = None
     email_match = re.search(r'[\w.-]+@[\w.-]+\.\w+', raw_text)
     if email_match:
@@ -242,7 +227,6 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
     if gh_match:
         github = gh_match.group(0)
 
-    # Name, Title, Location
     name = None
     title = None
     location = None
@@ -274,7 +258,6 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
     if title:
         md.append(f"**{title}**")
 
-    # Contacts
     contacts = []
     if location:
         contacts.append(location)
@@ -293,7 +276,6 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
         md.append(" | ".join(contacts))
     md.append("")
 
-    # Summary
     md.append("## PROFESSIONAL SUMMARY")
     if 'summary' in sections and sections['summary']:
         summary_text = " ".join([l.strip() for l in sections['summary'] if l.strip()])
@@ -304,7 +286,6 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
         md.append(f"Results-driven {role_label} with solid foundation in {skills_summary}. Experienced in building scalable applications, clean RESTful architectures, and reliable systems with a focus on code quality and performance.")
     md.append("")
 
-    # Technical Skills
     md.append("## TECHNICAL SKILLS")
     if 'skills' in sections and sections['skills']:
         skill_lines = [l for l in sections['skills'] if l.strip() and not l.strip().startswith('•')]
@@ -324,7 +305,6 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
             md.append(f"- **Core Skills**: {', '.join(skills_list)}")
     md.append("")
 
-    # Featured Projects
     parsed_projects = _parse_projects_from_lines(sections.get('projects', []), skills_list)
     if parsed_projects:
         md.append("## FEATURED PROJECTS")
@@ -344,7 +324,6 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
                     md.append(f"- {cl}")
             md.append("")
 
-    # Experience (only if actual experience exists)
     if 'experience' in sections and sections['experience']:
         exp_lines = [l for l in sections['experience'] if l.strip()]
         if exp_lines:
@@ -358,7 +337,6 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
                         md.append(f"- {cl}")
             md.append("")
 
-    # Education
     if 'education' in sections and sections['education']:
         md.append("## EDUCATION")
         edu_entries = _parse_education_lines(sections['education'])
@@ -372,7 +350,6 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
                     md.append(f"- {el.strip()}")
         md.append("")
 
-    # Certifications
     if 'certifications' in sections and sections['certifications']:
         md.append("## CERTIFICATIONS")
         cert_lines = [l for l in sections['certifications'] if l.strip() and l != '•']
@@ -380,7 +357,6 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
             md.append(f"- {cl}")
         md.append("")
 
-    # Achievements
     if 'achievements' in sections and sections['achievements']:
         md.append("## ACHIEVEMENTS & EXTRACURRICULARS")
         ach_lines = [l for l in sections['achievements'] if l.strip() and l != '•']
@@ -392,25 +368,21 @@ def _generate_polished_resume_content(raw_text: str, skills_list: List[str]) -> 
 
     return "\n".join(md)
 
-
 def _parse_resume_heuristically(raw_text: str) -> ExtractedResume:
     """Live fallback parser that accurately extracts the candidate's actual resume data."""
     lines = [line.strip() for line in raw_text.split('\n') if line.strip()]
     sections = _extract_sections(raw_text)
 
-    # Extract email
     email = None
     email_match = re.search(r'[\w.-]+@[\w.-]+\.\w+', raw_text)
     if email_match:
         email = email_match.group(0)
 
-    # Extract phone
     phone = None
     phone_match = re.search(r'(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\+?\d[\d -]{9,14}\d', raw_text)
     if phone_match:
         phone = phone_match.group(0).strip()
 
-    # Extract candidate name
     name = None
     for line in lines[:3]:
         if '@' in line or any(char.isdigit() for char in line) or 'resume' in line.lower() or 'curriculum' in line.lower() or '|' in line:
@@ -422,14 +394,12 @@ def _parse_resume_heuristically(raw_text: str) -> ExtractedResume:
     if not name:
         name = lines[0] if lines else "Candidate Name"
 
-    # Extract address/location
     address = None
     for line in lines[:15]:
         if ',' in line and not any(k in line.lower() for k in ['github', 'linkedin', '@', 'developer', 'engineer', 'analyst']):
             address = line.strip()
             break
 
-    # Extract skills
     detected_skills = []
     for skill in COMMON_SKILLS:
         pattern = r'\b' + re.escape(skill) + r'\b'
@@ -438,7 +408,6 @@ def _parse_resume_heuristically(raw_text: str) -> ExtractedResume:
         if re.search(pattern, raw_text, re.IGNORECASE):
             detected_skills.append(skill)
 
-    # Extract actual Education
     education = []
     if 'education' in sections and sections['education']:
         edu_entries = _parse_education_lines(sections['education'])
@@ -450,7 +419,6 @@ def _parse_resume_heuristically(raw_text: str) -> ExtractedResume:
                 "gpa": ed["gpa"]
             })
 
-    # Extract actual Projects
     parsed_projects = _parse_projects_from_lines(sections.get('projects', []), detected_skills)
     projects = []
     for p in parsed_projects:
@@ -460,7 +428,6 @@ def _parse_resume_heuristically(raw_text: str) -> ExtractedResume:
             "description": p["description"]
         })
 
-    # Extract actual Experience
     experience = []
     if 'experience' in sections and sections['experience']:
         for el in sections['experience']:
@@ -472,7 +439,6 @@ def _parse_resume_heuristically(raw_text: str) -> ExtractedResume:
                     "description": el.strip()
                 })
 
-    # Extract Certifications
     certifications = []
     if 'certifications' in sections and sections['certifications']:
         for cl in sections['certifications']:
@@ -491,7 +457,6 @@ def _parse_resume_heuristically(raw_text: str) -> ExtractedResume:
         certifications=certifications
     )
 
-
 def _score_resume_heuristically(raw_text: str, skills: List[str]) -> ResumeScoreResponse:
     """Accurately scores resume and polishes candidate's genuine content."""
     ats_score = 55
@@ -500,75 +465,68 @@ def _score_resume_heuristically(raw_text: str, skills: List[str]) -> ResumeScore
     readiness_score = 60
 
     sections = _extract_sections(raw_text)
-    
-    # Check for contact details
+
     has_email = bool(re.search(r'[\w.-]+@[\w.-]+\.\w+', raw_text))
     has_phone = bool(re.search(r'\+?\d[\d -]{8,15}\d', raw_text))
     has_linkedin = "linkedin.com" in raw_text.lower()
     has_github = "github.com" in raw_text.lower()
-    
+
     if has_email: ats_score += 10
     if has_phone: ats_score += 10
     if has_linkedin or has_github: ats_score += 10
-    
-    # Check for sections
+
     has_experience = 'experience' in sections and len(sections['experience']) > 0
     has_education = 'education' in sections and len(sections['education']) > 0
     has_projects = 'projects' in sections and len(sections['projects']) > 0
-    
+
     if has_experience: ats_score += 10
     if has_education: ats_score += 10
     if has_projects: ats_score += 10
-    
+
     text_len = len(raw_text)
     if text_len >= 1200:
         ats_score += 5
-        
+
     ats_score = min(100, ats_score)
-    
-    # Recruiter Score
+
     skills_count = len(skills)
     recruiter_score += min(15, skills_count * 2.5)
-    
+
     if has_projects:
         recruiter_score += 15
     if has_education:
         recruiter_score += 10
-        
+
     recruiter_score = min(100, recruiter_score)
-    
-    # Technical Depth
+
     tech_keywords = [
-        "architecture", "scale", "performance", "optimization", "database", "api", "rest", "cloud", "docker", 
+        "architecture", "scale", "performance", "optimization", "database", "api", "rest", "cloud", "docker",
         "microservices", "query", "security", "automation", "concurrency", "distributed", "caching", "latency",
         "jwt", "jpa", "hibernate", "redis", "mysql", "mock", "junit", "spring", "react", "fastapi"
     ]
     matches = sum(1 for kw in tech_keywords if kw in raw_text.lower())
     tech_depth_score += min(35, matches * 3)
-    
+
     if "Redis" in skills or "Caching" in raw_text: tech_depth_score += 5
     if "Spring Boot" in skills or "Spring" in skills: tech_depth_score += 5
     if "React" in skills or "FastAPI" in skills: tech_depth_score += 5
-    
+
     tech_depth_score = min(100, tech_depth_score)
-    
-    # Readiness Score
+
     readiness_score += min(20, skills_count * 2)
     if has_projects: readiness_score += 10
     if has_education: readiness_score += 10
-    
+
     ats_score = int(ats_score)
     recruiter_score = int(recruiter_score)
     tech_depth_score = int(tech_depth_score)
     readiness_score = int(readiness_score)
-    
+
     resume_score = int((ats_score + recruiter_score + tech_depth_score + readiness_score) / 4)
-    
-    # Missing Skills recommendation
+
     critical_skills = ["Docker", "Kubernetes", "AWS", "CI/CD", "System Design", "Microservices"]
     missing_skills = [skill for skill in critical_skills if skill not in skills]
-    
-    # Meaningful improvements
+
     improvements = []
     if "Docker" in missing_skills or "CI/CD" in missing_skills:
         improvements.append(ResumeSuggestion(
@@ -595,7 +553,6 @@ def _score_resume_heuristically(raw_text: str, skills: List[str]) -> ResumeScore
             description="Explicitly mention architectural patterns like Event-Driven, Caching strategies, or Circuit Breakers in your project highlights."
         ))
 
-    # section_scores
     section_scores = {
         "skills": int(tech_depth_score),
         "experience": int(recruiter_score),
@@ -603,10 +560,9 @@ def _score_resume_heuristically(raw_text: str, skills: List[str]) -> ResumeScore
         "projects": int(tech_depth_score),
         "formatting": int(ats_score)
     }
-    
-    # Generate genuine polished resume content from candidate's actual text
+
     final_content = _generate_polished_resume_content(raw_text, skills)
-    
+
     return ResumeScoreResponse(
         resume_score=resume_score,
         ats_score=ats_score,
@@ -616,9 +572,9 @@ def _score_resume_heuristically(raw_text: str, skills: List[str]) -> ResumeScore
         missing_skills=missing_skills,
         improvements=improvements[:5],
         section_scores=section_scores,
-        final_resume_content=final_content
+        final_resume_content=final_content,
+        source="heuristic"
     )
-
 
 def _get_mock_parsed_resume() -> ExtractedResume:
     """Return mock parsed resume data."""
@@ -646,7 +602,6 @@ def _get_mock_parsed_resume() -> ExtractedResume:
         }],
         certifications=["AWS Cloud Practitioner", "Java SE 11 Developer"]
     )
-
 
 def _get_mock_score() -> ResumeScoreResponse:
     """Return mock resume score data."""
@@ -681,19 +636,17 @@ def _get_mock_score() -> ResumeScoreResponse:
             "projects": 80,
             "formatting": 78
         },
-        final_resume_content="# JOHN DOE\n\n## CONTACT INFORMATION\n- Email: john@example.com\n- Phone: +91 9876543210\n\n## SKILLS\n- Java, Spring Boot, MySQL, React"
+        final_resume_content="# JOHN DOE\n\n## CONTACT INFORMATION\n- Email: john@example.com\n- Phone: +91 9876543210\n\n## SKILLS\n- Java, Spring Boot, MySQL, React",
+        source="heuristic"
     )
-
 
 @router.post("/parse", response_model=ResumeParseResponse)
 async def parse_resume(request: ResumeParseRequest):
     """Parse resume file and extract structured data.
     Uses PyMuPDF/python-docx for text extraction + Gemini for structuring."""
     try:
-        # Decode base64 file content
         file_bytes = base64.b64decode(request.file_content)
 
-        # Extract text based on file type
         if request.file_type.lower() == "pdf":
             raw_text = _extract_text_from_pdf(file_bytes)
         elif request.file_type.lower() in ("docx", "doc"):
@@ -707,9 +660,8 @@ async def parse_resume(request: ResumeParseRequest):
         model = get_gemini_model(temperature=0.3)
         if model is None:
             logger.info("Gemini model not available, running live heuristic parsing.")
-            return ResumeParseResponse(raw_text=raw_text, extracted_data=_parse_resume_heuristically(raw_text))
+            return ResumeParseResponse(raw_text=raw_text, extracted_data=_parse_resume_heuristically(raw_text), source="heuristic")
 
-        # Call Gemini to structure the extracted text
         prompt = (
             f"You are a resume parser. Extract structured information from the following resume text.\n\n"
             f"Resume Text:\n{raw_text}\n\n"
@@ -731,19 +683,18 @@ async def parse_resume(request: ResumeParseRequest):
         data = parse_gemini_json(response.text)
 
         resume = ExtractedResume(**data)
-        logger.info(f"Successfully parsed resume via Gemini. Found {len(resume.skills)} skills.")
-        return ResumeParseResponse(raw_text=raw_text, extracted_data=resume)
+        logger.info(f"Successfully parsed resume via Gemini (model={settings.gemini_model}). Found {len(resume.skills)} skills.")
+        return ResumeParseResponse(raw_text=raw_text, extracted_data=resume, source="gemini")
 
     except Exception as e:
-        logger.error(f"Resume parsing failed: {e}. Falling back to live heuristic parsing.", exc_info=True)
+        logger.error(f"Gemini resume parsing failed (model={settings.gemini_model}): {e}. Falling back to live heuristic parsing.", exc_info=True)
         fallback_text = "Heuristically processed candidate details"
         try:
             if 'raw_text' in locals() and raw_text.strip():
                 fallback_text = raw_text
         except Exception:
             pass
-        return ResumeParseResponse(raw_text=fallback_text, extracted_data=_parse_resume_heuristically(fallback_text))
-
+        return ResumeParseResponse(raw_text=fallback_text, extracted_data=_parse_resume_heuristically(fallback_text), source="heuristic")
 
 @router.post("/score", response_model=ResumeScoreResponse)
 async def score_resume(request: ResumeScoreRequest):
@@ -827,7 +778,6 @@ async def score_resume(request: ResumeScoreRequest):
         response = model.generate_content(prompt)
         data = parse_gemini_json(response.text)
 
-        # Ensure improvements are instances of ResumeSuggestion
         raw_improvements = data.get("improvements", [])
         structured_improvements = []
         for imp in raw_improvements:
@@ -835,11 +785,9 @@ async def score_resume(request: ResumeScoreRequest):
                 structured_improvements.append(ResumeSuggestion(**imp))
             else:
                 structured_improvements.append(ResumeSuggestion(priority="medium", title=str(imp), description=""))
-        
-        # Override data improvements
+
         data["improvements"] = structured_improvements
 
-        # Add default section_scores if not provided
         if "section_scores" not in data or not isinstance(data["section_scores"], dict):
             data["section_scores"] = {
                 "skills": data.get("technical_depth_score", 80),
@@ -849,31 +797,30 @@ async def score_resume(request: ResumeScoreRequest):
                 "formatting": data.get("ats_score", 80)
             }
 
+        data["source"] = "gemini"
         score = ResumeScoreResponse(**data)
-        logger.info(f"Successfully scored resume via Gemini. ATS Score: {score.ats_score}")
+        logger.info(f"Successfully scored resume via Gemini (model={settings.gemini_model}). ATS Score: {score.ats_score}")
         return score
 
     except Exception as e:
-        logger.error(f"Resume scoring failed: {e}. Falling back to live heuristic scoring.", exc_info=True)
+        logger.error(f"Gemini resume scoring failed (model={settings.gemini_model}): {e}. Falling back to live heuristic scoring.", exc_info=True)
         return _score_resume_heuristically(request.text, request.skills)
-
 
 @router.post("/extract-skills")
 async def extract_skills(payload: Dict[str, str]):
     """Extract known technical skills from text using COMMON_SKILLS keyword matching and Gemini."""
     text = payload.get("text", "")
     if not text:
-        return {"skills": []}
+        return {"skills": [], "source": "heuristic"}
 
     matched = set()
     text_lower = text.lower()
     for skill in COMMON_SKILLS:
-        # Match whole word pattern
         pattern = r'\b' + re.escape(skill.lower()) + r'\b'
         if re.search(pattern, text_lower):
             matched.add(skill)
 
-    # If Gemini is available, supplement extracted skills
+    source = "heuristic"
     model = get_gemini_model(temperature=0.2)
     if model:
         try:
@@ -888,8 +835,8 @@ async def extract_skills(payload: Dict[str, str]):
                 for s in skills_list:
                     if isinstance(s, str) and s.strip():
                         matched.add(s.strip())
+                source = "gemini"
         except Exception as e:
-            logger.debug(f"Gemini skill extraction fallback: {e}")
+            logger.error(f"Gemini skill extraction failed (model={settings.gemini_model}): {e}", exc_info=True)
 
-    return {"skills": sorted(list(matched))}
-
+    return {"skills": sorted(list(matched)), "source": source}

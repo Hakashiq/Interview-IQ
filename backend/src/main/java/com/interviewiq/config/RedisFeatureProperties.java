@@ -8,10 +8,6 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Externalized configuration properties for Redis caching, JWT revocation,
- * and distributed rate limiting.
- */
 @Getter
 @Setter
 @ConfigurationProperties(prefix = "app")

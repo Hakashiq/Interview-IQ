@@ -60,14 +60,12 @@ public class RecommendationServiceImpl implements RecommendationService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
-        // Gather user skills from resumes
         List<String> userSkills = resumeRepository.findByUserIdOrderByUploadedAtDesc(userId).stream()
                 .flatMap(resume -> resume.getSkills().stream())
                 .map(Skill::getName)
                 .distinct()
                 .collect(Collectors.toList());
 
-        // Gather interview scores
         List<Interview> completedInterviews = interviewRepository
                 .findByUserIdAndStatusOrderByStartedAtDesc(userId, "COMPLETED");
 
@@ -95,11 +93,9 @@ public class RecommendationServiceImpl implements RecommendationService {
 
         List<String> weakTopics = new ArrayList<>(weakTopicsSet);
 
-        // Call AI service
         Map<String, Object> aiResult = aiClientService.generateRecommendations(
                 userSkills, interviewScores, weakTopics);
 
-        // Save recommendation
         String type = aiResult.getOrDefault("type", "GENERAL").toString();
         String content = aiResult.getOrDefault("content",
                 "Based on your interview performance, focus on improving your weaker areas. Practice more questions in topics where you scored below 60%.").toString();

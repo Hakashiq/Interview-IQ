@@ -1,6 +1,13 @@
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from config import settings
 from routers import resume_router, question_router, evaluation_router, recommendation_router
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+)
 
 app = FastAPI(
     title="InterviewIQ AI Service",
@@ -16,13 +23,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Standard endpoints (for direct service-to-service calls)
 app.include_router(resume_router.router, prefix="/resume", tags=["Resume"])
 app.include_router(question_router.router, prefix="/questions", tags=["Questions"])
 app.include_router(evaluation_router.router, prefix="/answers", tags=["Evaluation"])
 app.include_router(recommendation_router.router, prefix="/recommendations", tags=["Recommendations"])
 
-# Aliased /ai endpoints (for reverse proxies or clients expecting the /ai prefix)
 app.include_router(resume_router.router, prefix="/ai/resume", tags=["Resume (Aliased)"])
 app.include_router(question_router.router, prefix="/ai/questions", tags=["Questions (Aliased)"])
 app.include_router(evaluation_router.router, prefix="/ai/answers", tags=["Evaluation (Aliased)"])
@@ -31,7 +36,12 @@ app.include_router(recommendation_router.router, prefix="/ai/recommendations", t
 @app.get("/health")
 @app.get("/ai/health")
 async def health_check():
-    return {"status": "healthy", "service": "InterviewIQ AI Service"}
+    return {
+        "status": "healthy",
+        "service": "InterviewIQ AI Service",
+        "gemini_model": settings.gemini_model,
+        "gemini_configured": bool(settings.gemini_api_key),
+    }
 
 if __name__ == "__main__":
     import uvicorn

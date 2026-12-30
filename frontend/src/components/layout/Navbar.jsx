@@ -19,7 +19,6 @@ export default function Navbar() {
   const profileRef = useRef(null);
   const notifRef = useRef(null);
 
-  // Close dropdowns on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (profileRef.current && !profileRef.current.contains(e.target)) setShowProfile(false);
@@ -29,7 +28,6 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Fetch notifications
   useEffect(() => {
     const fetchNotifications = async () => {
       try {
@@ -84,8 +82,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-20 h-16 bg-white/80 backdrop-blur-md border-b border-slate-200/80 flex-shrink-0">
       <div className="flex items-center justify-between h-full px-4 lg:px-8">
-        
-        {/* Search Bar - Clean Pill */}
+
         <div className="hidden sm:flex items-center flex-1 max-w-md">
           <div className="relative w-full">
             <HiOutlineSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -103,10 +100,8 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Right Section */}
         <div className="flex items-center gap-2.5 ml-auto">
-          
-          {/* Quick Launch CTA Button */}
+
           <button
             onClick={() => navigate('/interviews')}
             className="hidden md:inline-flex btn-primary"
@@ -114,7 +109,6 @@ export default function Navbar() {
             Start Interview
           </button>
 
-          {/* Notifications Dropdown */}
           <div className="relative" ref={notifRef}>
             <button
               id="navbar-notifications-btn"
@@ -178,7 +172,6 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* User Profile Dropdown */}
           <div className="relative" ref={profileRef}>
             <button
               id="navbar-profile-btn"

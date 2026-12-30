@@ -102,7 +102,6 @@ class ResumeServiceTest {
     void testGetResumeByIdUnauthorized() {
         when(resumeRepository.findById(100L)).thenReturn(Optional.of(testResume));
 
-        // Request with different user ID 999L
         assertThrows(BadRequestException.class, () -> {
             resumeService.getResumeById(100L, 999L);
         });

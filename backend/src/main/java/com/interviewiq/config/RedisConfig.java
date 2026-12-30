@@ -31,10 +31,6 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Centralized Redis configuration for serialization, TTL-bounded caching,
- * and graceful degradation on non-security-critical cache errors.
- */
 @Configuration
 @EnableConfigurationProperties(RedisFeatureProperties.class)
 public class RedisConfig implements CachingConfigurer {
@@ -48,10 +44,6 @@ public class RedisConfig implements CachingConfigurer {
         this.properties = properties;
     }
 
-    /**
-     * Dedicated ObjectMapper for Redis JSON serialization with strict type allowlisting.
-     * Kept private (not exposed as a Spring bean) so HTTP REST JSON responses remain unaffected.
-     */
     private GenericJackson2JsonRedisSerializer createJsonRedisSerializer() {
         PolymorphicTypeValidator typeValidator = BasicPolymorphicTypeValidator.builder()
                 .allowIfSubType("com.interviewiq.")
@@ -116,11 +108,6 @@ public class RedisConfig implements CachingConfigurer {
         return new ResilientCacheManager(redisCacheManager);
     }
 
-    /**
-     * Wraps a Cache so that even synchronized {@code @Cacheable(sync = true)} reads
-     * fall back to the underlying database loader if Redis is unavailable or fails
-     * serialization/deserialization.
-     */
     public static Cache wrapResilient(Cache delegate) {
         return new ResilientCache(delegate);
     }
@@ -223,10 +210,6 @@ public class RedisConfig implements CachingConfigurer {
         }
     }
 
-    /**
-     * Non-security-critical caches degrade gracefully to the database when Redis is
-     * unreachable or encounters serialization/timeout failures, while logging clearly.
-     */
     @Override
     public CacheErrorHandler errorHandler() {
         return new CacheErrorHandler() {

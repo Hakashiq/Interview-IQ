@@ -7,7 +7,6 @@ export function NeuralIntelligenceSymbol({ className = 'w-4 h-4' }) {
       className={className}
       aria-hidden="true"
     >
-      {/* Left hemisphere cerebral contour */}
       <path
         d="M9.5 4C7.5 4 6 5.5 6 7.5c0 .7.2 1.3.5 1.9A3.2 3.2 0 0 0 5 12.5c0 1.2.6 2.2 1.5 2.8A3 3 0 0 0 9.5 20"
         stroke="currentColor"
@@ -15,7 +14,6 @@ export function NeuralIntelligenceSymbol({ className = 'w-4 h-4' }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* Right hemisphere cerebral contour */}
       <path
         d="M14.5 4c2 0 3.5 1.5 3.5 3.5 0 .7-.2 1.3-.5 1.9A3.2 3.2 0 0 1 19 12.5c0 1.2-.6 2.2-1.5 2.8A3 3 0 0 1 14.5 20"
         stroke="currentColor"
@@ -23,14 +21,12 @@ export function NeuralIntelligenceSymbol({ className = 'w-4 h-4' }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* Central Neural Axis / Logic Spine */}
       <path
         d="M12 3.5v17"
         stroke="currentColor"
         strokeWidth="1.8"
         strokeLinecap="round"
       />
-      {/* Synaptic Circuit Interconnects */}
       <path
         d="M12 7.5H8.5"
         stroke="currentColor"
@@ -49,7 +45,6 @@ export function NeuralIntelligenceSymbol({ className = 'w-4 h-4' }) {
         strokeWidth="1.8"
         strokeLinecap="round"
       />
-      {/* Circuit Nodes */}
       <circle cx="8" cy="7.5" r="1.15" fill="currentColor" />
       <circle cx="16" cy="12" r="1.15" fill="currentColor" />
       <circle cx="8" cy="16.5" r="1.15" fill="currentColor" />
@@ -91,7 +86,6 @@ export default function BrandLogo({
 
   return (
     <div className={`flex items-center gap-2.5 ${className}`}>
-      {/* Neural Intelligence Icon Container */}
       <div
         className={`${sizeClasses.box} bg-[#171C2B] border border-slate-800/80 flex items-center justify-center text-white flex-shrink-0 shadow-xs transition-transform duration-150 group-hover:scale-[1.03]`}
         title="InterviewIQ — Neural Intelligence"
@@ -99,7 +93,6 @@ export default function BrandLogo({
         <NeuralIntelligenceSymbol className={`${sizeClasses.icon} text-white`} />
       </div>
 
-      {/* Wordmark and Optional Tagline */}
       {showWordmark && (
         <div className="flex flex-col min-w-0">
           <div className="flex items-center gap-1.5">

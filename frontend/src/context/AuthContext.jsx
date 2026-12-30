@@ -78,7 +78,6 @@ export function AuthProvider({ children }) {
         await api.post('/auth/logout', { refreshToken });
       }
     } catch (err) {
-      // Ignore errors during logout
     } finally {
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');

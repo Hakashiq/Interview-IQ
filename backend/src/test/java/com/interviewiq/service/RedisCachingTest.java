@@ -127,11 +127,8 @@ class RedisCachingTest {
         when(questionRepository.findByCategoryAndDifficulty(javaCat, "EASY")).thenReturn(List.of(qEasy));
         when(questionRepository.findByCategoryAndDifficulty(javaCat, "HARD")).thenReturn(List.of(qHard));
 
-        // First call -> DB (lowercase category matches case-insensitively and populates normalized cache key)
         List<QuestionResponse> easyFirst = questionService.getQuestions("java", "EASY");
-        // Second call with different casing -> cache hit on shared normalized key
         List<QuestionResponse> easySecond = questionService.getQuestions("Java", "EASY");
-        // Different filter -> separate cache entry
         List<QuestionResponse> hardFirst = questionService.getQuestions("Java", "HARD");
 
         assertEquals(1, easyFirst.size());
@@ -141,7 +138,6 @@ class RedisCachingTest {
         verify(questionRepository, times(1)).findByCategoryAndDifficulty(javaCat, "EASY");
         verify(questionRepository, times(1)).findByCategoryAndDifficulty(javaCat, "HARD");
 
-        // Update underlying data + evict
         Question qEasyUpdated = Question.builder().id(10L).category(javaCat).questionText("Updated Easy Q")
                 .idealAnswer("A").difficulty("EASY").type("TECHNICAL").build();
         when(questionRepository.findByCategoryAndDifficulty(javaCat, "EASY")).thenReturn(List.of(qEasyUpdated));

@@ -27,7 +27,6 @@ export default function AnalyticsPage() {
         const res = await api.get('/interviews/history');
         setInterviews(res.data || []);
       } catch {
-        // No data
       } finally {
         setLoading(false);
       }
@@ -55,7 +54,6 @@ export default function AnalyticsPage() {
     { label: 'Total Practice Time', value: totalInterviews > 0 ? totalTimeStr : '0m', icon: HiOutlineClock, hint: 'Active answering time' },
   ];
 
-  // Line Chart Data — Score over time
   const sortedInterviews = [...interviews]
     .filter(i => i.overallScore != null)
     .sort((a, b) => new Date(a.createdAt || a.startedAt) - new Date(b.createdAt || b.startedAt));
@@ -112,7 +110,6 @@ export default function AnalyticsPage() {
     },
   };
 
-  // Doughnut Chart Data — Difficulty Distribution
   const doughnutData = {
     labels: ['Easy', 'Medium', 'Hard'],
     datasets: [
@@ -157,7 +154,6 @@ export default function AnalyticsPage() {
     cutout: '68%',
   };
 
-  // Skill bars from unique job roles
   const roleCounts = {};
   interviews.forEach(i => {
     const role = i.jobRole || 'Unknown';
@@ -191,8 +187,7 @@ export default function AnalyticsPage() {
   return (
     <AppLayout>
       <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Header */}
+
         <div className="pb-2 border-b border-slate-200/80">
           <div className="flex items-center gap-2 mb-1.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-100">
@@ -207,7 +202,6 @@ export default function AnalyticsPage() {
           </p>
         </div>
 
-        {/* Stats Grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {stats.map((stat) => (
             <div
@@ -236,8 +230,7 @@ export default function AnalyticsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            
-            {/* Score Trend Line Chart */}
+
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">Score Trajectory</h2>
@@ -254,7 +247,6 @@ export default function AnalyticsPage() {
               </div>
             </div>
 
-            {/* Difficulty Distribution Doughnut */}
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">Difficulty Distribution</h2>
@@ -265,7 +257,6 @@ export default function AnalyticsPage() {
               </div>
             </div>
 
-            {/* Performance by Role */}
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">Discipline Mastery</h2>
@@ -295,13 +286,12 @@ export default function AnalyticsPage() {
               </div>
             </div>
 
-            {/* Recommendations & Action Plan */}
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">Targeted AI Guidance</h2>
                 <p className="text-xs text-slate-500">Automated diagnostic suggestions based on your responses</p>
               </div>
-              
+
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
                 <div className="flex items-center gap-1.5 font-semibold text-slate-900">
                   <HiOutlineLightningBolt className="w-4 h-4 text-blue-600" />

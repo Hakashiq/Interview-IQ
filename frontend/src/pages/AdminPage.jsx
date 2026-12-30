@@ -21,12 +21,10 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Search and Filter State
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  // Add User Modal State
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedIdCard, setSelectedIdCard] = useState(null);
   const [formErrors, setFormErrors] = useState({});
@@ -255,8 +253,7 @@ export default function AdminPage() {
   return (
     <AppLayout>
       <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Header */}
+
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200/80">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
@@ -291,7 +288,6 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Stats Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {statsCards.map((card) => (
             <div
@@ -312,7 +308,6 @@ export default function AdminPage() {
           ))}
         </div>
 
-        {/* Directory Section */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
@@ -324,7 +319,6 @@ export default function AdminPage() {
             </span>
           </div>
 
-          {/* Filters Row */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-6 relative">
               <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -366,7 +360,6 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {/* User Table */}
           {filteredUsers.length === 0 ? (
             <div className="text-center py-12 text-slate-400 border border-dashed border-slate-200 rounded-xl text-xs">
               <HiOutlineUserGroup className="w-8 h-8 mx-auto mb-2 text-slate-300" />
@@ -502,7 +495,6 @@ export default function AdminPage() {
           )}
         </div>
 
-        {/* Add User Modal */}
         {showAddModal && (
           <div className="fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
             <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-subtle animate-scale-up overflow-hidden space-y-4 p-6">
@@ -666,7 +658,6 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* Verification ID / KYC Review Modal */}
         {selectedIdCard && (
           <div className="fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
             <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg shadow-subtle animate-scale-up overflow-hidden space-y-4 p-6">
@@ -683,7 +674,6 @@ export default function AdminPage() {
                 </button>
               </div>
 
-              {/* Candidate Info for quick cross-check */}
               <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1.5">
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-medium">Candidate Name:</span>
@@ -707,7 +697,6 @@ export default function AdminPage() {
                 )}
               </div>
 
-              {/* Document Preview Box */}
               <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 min-h-[28vh] max-h-[46vh] flex items-center justify-center p-2">
                 {(selectedIdCard.path || selectedIdCard.idCardPath)?.toLowerCase().endsWith('.pdf') ? (
                   <div className="w-full h-[40vh] flex flex-col items-center justify-center p-4 text-center">
@@ -736,7 +725,6 @@ export default function AdminPage() {
                 )}
               </div>
 
-              {/* Action Buttons */}
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                 <button
                   type="button"

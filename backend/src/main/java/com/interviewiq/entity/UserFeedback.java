@@ -22,13 +22,13 @@ public class UserFeedback {
     private Integer rating;
 
     @Column(nullable = false, length = 50)
-    private String category; // e.g. COMPLAINT, SUGGESTION, FEATURE_REQUEST
+    private String category;
 
     @Column(columnDefinition = "TEXT", nullable = false)
     private String message;
 
     @Column(nullable = false, length = 20)
-    private String status; // e.g. PENDING, RESOLVED
+    private String status;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

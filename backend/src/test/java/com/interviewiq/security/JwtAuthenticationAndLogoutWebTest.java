@@ -50,6 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.data.redis.repositories.enabled=false",
         "app.security.jwt.blacklist-enabled=true",
         "app.security.jwt.blacklist-fail-closed=true",
+        "app.jwt.secret=dGVzdC1vbmx5LWp3dC1zZWNyZXQta2V5LWZvci1pbnRlcnZpZXdpcS1hdXRvbWF0ZWQtdGVzdHMtMDEyMzQ1Njc=",
         "app.rate-limit.enabled=false"
 })
 @DisplayName("JWT Blacklist & Logout Integration Tests")
@@ -122,13 +123,11 @@ class JwtAuthenticationAndLogoutWebTest {
         String accessToken = loginJson.get("accessToken").asText();
         String refreshToken = loginJson.get("refreshToken").asText();
 
-        // 1. Valid token works
         mockMvc.perform(get("/api/users/profile")
                         .header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("student@interviewiq.com"));
 
-        // 2. Logout stores SHA-256 fingerprint in Redis and revokes SQL refresh token
         mockMvc.perform(post("/api/auth/logout")
                         .header("Authorization", "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -140,7 +139,6 @@ class JwtAuthenticationAndLogoutWebTest {
         assertTrue(refreshTokenRepository.findByTokenAndRevokedFalse(refreshToken).isEmpty(),
                 "SQL refresh token must still be revoked");
 
-        // 3. Subsequent request using blacklisted access token must be rejected with 401
         mockMvc.perform(get("/api/users/profile")
                         .header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isUnauthorized())

@@ -39,13 +39,11 @@ public class InterviewServiceImpl implements InterviewService {
     private static final Map<String, List<String>> JOB_ROLE_CATEGORIES;
     static {
         Map<String, List<String>> map = new HashMap<>();
-        // Job Roles
         map.put("SDE", List.of("Java", "OOP", "DSA", "System Design", "SQL"));
         map.put("Full Stack", List.of("Java", "React", "REST API", "SQL", "Spring Boot"));
         map.put("Backend", List.of("Java", "Spring Boot", "SQL", "REST API", "System Design"));
         map.put("Data Engineer", List.of("SQL", "DSA", "System Design", "DBMS", "Java"));
-        
-        // Subjects / Categories
+
         map.put("Java", List.of("Java", "Collections"));
         map.put("OOP", List.of("OOP"));
         map.put("Spring Boot", List.of("Spring Boot"));
@@ -113,14 +111,12 @@ public class InterviewServiceImpl implements InterviewService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
-        // Check if user is banned
         if (user.getBannedUntil() != null && user.getBannedUntil().isAfter(LocalDateTime.now())) {
             throw new BadRequestException("Your account is temporarily banned due to repeated unnecessary movements. Try again after " + user.getBannedUntil());
         }
 
         List<Question> selectedQuestions = getQuestionsForRequest(request, userId);
 
-        // Create Interview entity
         Interview interview = Interview.builder()
                 .user(user)
                 .jobRole(request.getJobRole())
@@ -135,7 +131,6 @@ public class InterviewServiceImpl implements InterviewService {
         }
         logger.info("Interview started with id: {} for user: {}", interview.getId(), userId);
 
-        // Create InterviewQuestion entries
         for (int i = 0; i < selectedQuestions.size(); i++) {
             InterviewQuestion iq = InterviewQuestion.builder()
                     .interview(interview)
@@ -155,14 +150,12 @@ public class InterviewServiceImpl implements InterviewService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
-        // Check if user is banned
         if (user.getBannedUntil() != null && user.getBannedUntil().isAfter(LocalDateTime.now())) {
             throw new BadRequestException("Your account is temporarily banned due to repeated unnecessary movements. Try again after " + user.getBannedUntil());
         }
 
         List<Question> selectedQuestions = getQuestionsForRequest(request, userId);
 
-        // Create Interview entity in SCHEDULED status
         Interview interview = Interview.builder()
                 .user(user)
                 .jobRole(request.getJobRole())
@@ -178,7 +171,6 @@ public class InterviewServiceImpl implements InterviewService {
         }
         logger.info("Interview scheduled with id: {} for user: {} at {}", interview.getId(), userId, scheduledAt);
 
-        // Create InterviewQuestion entries
         for (int i = 0; i < selectedQuestions.size(); i++) {
             InterviewQuestion iq = InterviewQuestion.builder()
                     .interview(interview)
@@ -258,7 +250,6 @@ public class InterviewServiceImpl implements InterviewService {
             throw new BadRequestException("This question has already been answered");
         }
 
-        // Save answer
         Answer answer = Answer.builder()
                 .interviewQuestion(interviewQuestion)
                 .answerText(request.getAnswerText())
@@ -266,7 +257,6 @@ public class InterviewServiceImpl implements InterviewService {
                 .build();
         answer = answerRepository.save(answer);
 
-        // Call AI to evaluate
         Question question = interviewQuestion.getQuestion();
         Map<String, Object> evaluation = aiClientService.evaluateAnswer(
                 question.getQuestionText(),
@@ -275,7 +265,6 @@ public class InterviewServiceImpl implements InterviewService {
                 question.getCategory().getName()
         );
 
-        // Parse response to Feedback
         Feedback feedback = Feedback.builder()
                 .answer(answer)
                 .technicalAccuracy(getIntValue(evaluation, "technical_accuracy"))
@@ -290,7 +279,6 @@ public class InterviewServiceImpl implements InterviewService {
                 .build();
         feedback = feedbackRepository.save(feedback);
 
-        // Mark question as ANSWERED
         interviewQuestion.setStatus("ANSWERED");
         interviewQuestionRepository.save(interviewQuestion);
 
@@ -310,7 +298,6 @@ public class InterviewServiceImpl implements InterviewService {
             throw new BadRequestException("Interview is already completed");
         }
 
-        // Calculate average score from all feedback
         List<InterviewQuestion> questions = interviewQuestionRepository.findByInterviewId(interviewId);
         OptionalDouble avgScore = questions.stream()
                 .filter(iq -> "ANSWERED".equals(iq.getStatus()))
@@ -464,7 +451,6 @@ public class InterviewServiceImpl implements InterviewService {
                 throw new BadRequestException("No skills detected in your resume. Please upload a resume with skills.");
             }
 
-            // Call AI service to generate questions
             List<Map<String, Object>> aiQuestions = aiClientService.generateQuestions(
                     skillNames, "Software Engineer", request.getDifficulty(), questionCount);
 
@@ -504,7 +490,6 @@ public class InterviewServiceImpl implements InterviewService {
             }
 
             if (selectedQuestions.isEmpty()) {
-                // Fallback: search DB for questions matching resume skills
                 List<Question> dbQuestions = questionRepository.findByCategoryNameIn(skillNames);
                 if (dbQuestions.isEmpty()) {
                     dbQuestions = questionRepository.findAll();
@@ -516,7 +501,6 @@ public class InterviewServiceImpl implements InterviewService {
                 selectedQuestions = dbQuestions.stream().limit(questionCount).collect(Collectors.toList());
             }
         } else {
-            // Map job role to categories
             List<String> categoryNames;
             if (JOB_ROLE_CATEGORIES.containsKey(request.getJobRole())) {
                 categoryNames = JOB_ROLE_CATEGORIES.get(request.getJobRole());
@@ -524,7 +508,6 @@ public class InterviewServiceImpl implements InterviewService {
                 categoryNames = List.of(request.getJobRole());
             }
 
-            // Query questions from DB
             List<Question> availableQuestions;
             if (request.getDifficulty() != null && !request.getDifficulty().equalsIgnoreCase("MIXED")) {
                 availableQuestions = questionRepository.findByCategoryNameInAndDifficulty(
@@ -533,7 +516,6 @@ public class InterviewServiceImpl implements InterviewService {
                 availableQuestions = questionRepository.findByCategoryNameIn(categoryNames);
             }
 
-            // Randomly select questionCount questions with priority to unseen ones
             List<Interview> recentInterviews = interviewRepository.findByUserIdAndStatusOrderByStartedAtDesc(userId, "COMPLETED");
             Set<Long> recentQuestionIds = new HashSet<>();
             if (recentInterviews != null) {
@@ -551,7 +533,6 @@ public class InterviewServiceImpl implements InterviewService {
                     });
             }
 
-            // Separate into unseen and seen questions
             List<Question> unseenQuestions = new ArrayList<>();
             List<Question> seenQuestions = new ArrayList<>();
             for (Question q : availableQuestions) {

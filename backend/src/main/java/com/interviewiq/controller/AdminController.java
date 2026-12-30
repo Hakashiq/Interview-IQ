@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin")
-@PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_MENTOR')")
+@PreAuthorize("hasAuthority('ROLE_ADMIN')")
 public class AdminController {
 
     private final UserRepository userRepository;
@@ -69,7 +69,6 @@ public class AdminController {
     }
 
     @PostMapping("/users")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<User> createUser(@RequestBody Map<String, String> payload, Authentication authentication) {
         String email = payload.get("email");
         String fullName = payload.get("fullName");
@@ -160,7 +159,6 @@ public class AdminController {
     }
 
     @PostMapping("/users/{id}/ban")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<MessageResponse> banUser(@PathVariable Long id, Authentication authentication) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -178,7 +176,6 @@ public class AdminController {
     }
 
     @PostMapping("/users/{id}/unban")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<MessageResponse> unbanUser(@PathVariable Long id, Authentication authentication) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -192,7 +189,6 @@ public class AdminController {
     }
 
     @PostMapping("/users/{id}/toggle-admin")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<MessageResponse> toggleAdmin(@PathVariable Long id, Authentication authentication) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -222,7 +218,6 @@ public class AdminController {
     }
 
     @PutMapping("/users/{id}/role")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<MessageResponse> updateUserRole(@PathVariable Long id, @RequestBody Map<String, String> payload, Authentication authentication) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -249,7 +244,6 @@ public class AdminController {
     }
 
     @DeleteMapping("/users/{id}")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<MessageResponse> deleteUser(@PathVariable Long id, Authentication authentication) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -258,7 +252,6 @@ public class AdminController {
             throw new BadRequestException("Cannot delete primary admin account");
         }
 
-        // Delete related violations referencing this user
         try {
             List<Violation> userViolations = violationRepository.findAll().stream()
                     .filter(v -> id.equals(v.getUserId()))
@@ -276,7 +269,6 @@ public class AdminController {
         return ResponseEntity.ok(new MessageResponse("User deleted successfully."));
     }
 
-    // --- System Configuration Settings ---
     @GetMapping("/system-config")
     public ResponseEntity<Map<String, String>> getSystemConfig() {
         List<SystemConfig> configs = systemConfigRepository.findAll();
@@ -288,7 +280,6 @@ public class AdminController {
     }
 
     @PutMapping("/system-config")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<MessageResponse> updateSystemConfig(@RequestBody Map<String, String> payload, Authentication authentication) {
         for (Map.Entry<String, String> entry : payload.entrySet()) {
             SystemConfig config = systemConfigRepository.findById(entry.getKey())
@@ -300,28 +291,24 @@ public class AdminController {
         return ResponseEntity.ok(new MessageResponse("System configuration updated successfully."));
     }
 
-    // --- Interview Template Builder ---
     @GetMapping("/templates")
     public ResponseEntity<List<InterviewTemplate>> getTemplates() {
         return ResponseEntity.ok(interviewTemplateRepository.findAll());
     }
 
     @PostMapping("/templates")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<InterviewTemplate> createTemplate(@RequestBody InterviewTemplate template, Authentication authentication) {
         InterviewTemplate saved = interviewTemplateRepository.save(template);
         logAction(authentication.getName(), "TEMPLATE_CREATE", "Created interview template: " + template.getTemplateName());
         return ResponseEntity.ok(saved);
     }
 
-    // --- AI Prompt Management ---
     @GetMapping("/prompts")
     public ResponseEntity<List<AdminPrompt>> getPrompts() {
         return ResponseEntity.ok(adminPromptRepository.findAll());
     }
 
     @PostMapping("/prompts")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<AdminPrompt> savePrompt(@RequestBody AdminPrompt prompt, Authentication authentication) {
         prompt.setCreatedAt(LocalDateTime.now());
         AdminPrompt saved = adminPromptRepository.save(prompt);
@@ -329,13 +316,11 @@ public class AdminController {
         return ResponseEntity.ok(saved);
     }
 
-    // --- Audit Log Trail ---
     @GetMapping("/audit-logs")
     public ResponseEntity<List<AuditLog>> getAuditLogs() {
         return ResponseEntity.ok(auditLogRepository.findAllByOrderByTimestampDesc());
     }
 
-    // --- Fraud Detection monitoring logs ---
     @GetMapping("/violations")
     public ResponseEntity<List<Violation>> getViolations() {
         return ResponseEntity.ok(violationRepository.findAllByOrderByTimestampDesc());
@@ -348,7 +333,6 @@ public class AdminController {
         return ResponseEntity.ok(saved);
     }
 
-    // --- Feedback and Review Management ---
     @GetMapping("/feedback")
     public ResponseEntity<List<UserFeedback>> getFeedback() {
         return ResponseEntity.ok(userFeedbackRepository.findAllByOrderByCreatedAtDesc());

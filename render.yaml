@@ -1,5 +1,4 @@
 services:
-  # AI Service (FastAPI)
   - type: web
     name: interviewiq-ai
     runtime: docker
@@ -11,10 +10,11 @@ services:
     envVars:
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
       - key: PORT
         value: 10000
 
-  # Backend Service (Spring Boot)
   - type: web
     name: interviewiq-backend
     runtime: docker
@@ -38,7 +38,6 @@ services:
       - key: PORT
         value: 10000
 
-  # Frontend Static Site (React + Vite)
   - type: web
     name: interviewiq-frontend
     runtime: static

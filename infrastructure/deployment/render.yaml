@@ -1,5 +1,4 @@
 services:
-  # 1. FastAPI AI Service
   - type: web
     name: interviewiq-ai-service
     env: python
@@ -8,10 +7,11 @@ services:
     envVars:
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
       - key: PYTHON_VERSION
         value: 3.12.0
 
-  # 2. Spring Boot Backend Service
   - type: web
     name: interviewiq-backend
     env: java
@@ -34,7 +34,6 @@ services:
       - key: APP_JWT_SECRET
         generateValue: true
 
-  # 3. React Frontend Service
   - type: web
     name: interviewiq-frontend
     env: static

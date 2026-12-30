@@ -67,7 +67,6 @@ public class InstituteServiceTest {
 
     @Test
     void searchInstitutes_TooShort_ReturnsEmptyList() {
-        // Characters < 2 should not trigger a database query and return empty
         List<InstituteResponse> empty = instituteService.searchInstitutes("i");
         assertTrue(empty.isEmpty());
         verify(instituteRepository, never()).searchByNameOrCode(any(), any());

@@ -52,8 +52,7 @@ export default function HistoryPage() {
   return (
     <AppLayout>
       <div className="max-w-5xl mx-auto space-y-6">
-        
-        {/* Header (MeetingIQ Style) */}
+
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-slate-200/80">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/5 text-slate-700 text-[11px] font-medium border border-slate-200/90 mb-1.5">
@@ -75,7 +74,6 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        {/* Filter Controls Bento */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-card">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
@@ -125,7 +123,6 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        {/* List of Sessions */}
         <div className="space-y-3">
           {loading ? (
             <div className="flex items-center justify-center py-20 bg-white rounded-2xl border border-slate-200/90 shadow-card">

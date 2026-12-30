@@ -20,7 +20,6 @@ export default function LandingNavbar() {
   const [activeSection, setActiveSection] = useState('');
   const mobileNavRef = useRef(null);
 
-  // Active section scroll spy
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 140;
@@ -41,7 +40,6 @@ export default function LandingNavbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close mobile menu on Escape key press
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && mobileMenuOpen) {
@@ -52,7 +50,6 @@ export default function LandingNavbar() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileMenuOpen]);
 
-  // Close mobile menu on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (mobileNavRef.current && !mobileNavRef.current.contains(e.target)) {
@@ -65,7 +62,6 @@ export default function LandingNavbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [mobileMenuOpen]);
 
-  // Smooth scroll handler with offset for sticky navbar
   const handleNavClick = (e, targetId) => {
     e.preventDefault();
     setMobileMenuOpen(false);
@@ -85,8 +81,7 @@ export default function LandingNavbar() {
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        
-        {/* 1. Left: Brand Identity with Neural Intelligence Symbol */}
+
         <Link
           to="/"
           className="flex items-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3458F5] rounded-lg"
@@ -95,7 +90,6 @@ export default function LandingNavbar() {
           <BrandLogo size="md" showWordmark={true} showTagline={true} />
         </Link>
 
-        {/* 2. Center: Navigation Links with Active Indicators (Desktop & Tablet) */}
         <nav
           className="hidden md:flex items-center gap-1 lg:gap-1.5"
           aria-label="Primary Navigation"
@@ -120,7 +114,6 @@ export default function LandingNavbar() {
           })}
         </nav>
 
-        {/* 3. Right: Authentication Actions */}
         <div className="hidden md:flex items-center gap-2.5">
           {user ? (
             <>
@@ -161,7 +154,6 @@ export default function LandingNavbar() {
           )}
         </div>
 
-        {/* Mobile Hamburger Toggle Button */}
         <div className="flex items-center md:hidden" ref={mobileNavRef}>
           <button
             type="button"
@@ -181,7 +173,6 @@ export default function LandingNavbar() {
 
       </div>
 
-      {/* Responsive Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div
           id="mobile-navigation"

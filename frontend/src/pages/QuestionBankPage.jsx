@@ -97,8 +97,7 @@ export default function QuestionBankPage() {
   return (
     <AppLayout>
       <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Header */}
+
         <div className="pb-2 border-b border-slate-200/80">
           <div className="flex items-center gap-2 mb-1.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-100">
@@ -113,7 +112,6 @@ export default function QuestionBankPage() {
           </p>
         </div>
 
-        {/* Track Switcher */}
         <div className="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200/80 max-w-xl">
           {roadmapTracks.map((track) => {
             const Icon = track.icon;
@@ -135,7 +133,6 @@ export default function QuestionBankPage() {
           })}
         </div>
 
-        {/* Current Track Banner */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs flex items-start gap-4">
           <div className="p-3 rounded-xl bg-blue-50 text-blue-600 flex-shrink-0">
             <currentTrack.icon className="w-6 h-6" />
@@ -146,7 +143,6 @@ export default function QuestionBankPage() {
           </div>
         </div>
 
-        {/* Modules Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {currentTrack.modules.map((module) => (
             <div
@@ -187,7 +183,6 @@ export default function QuestionBankPage() {
           ))}
         </div>
 
-        {/* Launch Configuration Modal */}
         {selectedModule && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
             <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-subtle relative animate-scale-up space-y-5">

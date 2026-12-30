@@ -30,28 +30,23 @@ export default function InterviewSessionPage() {
   const [completed, setCompleted] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Cheat Warning State
   const [warnings, setWarnings] = useState(3);
   const [cheated, setCheated] = useState(false);
 
-  // Avatar and Camera States
   const [isAvatarSpeaking, setIsAvatarSpeaking] = useState(false);
   const [interviewerAvatar, setInterviewerAvatar] = useState('Neha');
   const [webcamStream, setWebcamStream] = useState(null);
   const [proctorWarning, setProctorWarning] = useState(null);
 
-  // Refs for MediaPipe and Proctoring
   const landmarkerRef = useRef(null);
   const violationCounterRef = useRef(0);
   const lastViolationTypeRef = useRef(null);
 
-  // Load avatar preferences
   useEffect(() => {
     const prefs = JSON.parse(localStorage.getItem('interview-preferences') || '{}');
     setInterviewerAvatar(prefs.interviewerAvatar || 'Neha');
   }, []);
 
-  // Speech synthesis question speaker (with robust async voice loading)
   const speakQuestion = (text) => {
     if (!text) return;
     if ('speechSynthesis' in window) {
@@ -99,7 +94,6 @@ export default function InterviewSessionPage() {
     }
   };
 
-  // Speak when question loads
   useEffect(() => {
     if (currentQuestion && currentQuestion.questionText) {
       const timer = setTimeout(() => {
@@ -109,7 +103,6 @@ export default function InterviewSessionPage() {
     }
   }, [currentQuestion]);
 
-  // Cancel speech on unmount
   useEffect(() => {
     return () => {
       if ('speechSynthesis' in window) {
@@ -118,7 +111,6 @@ export default function InterviewSessionPage() {
     };
   }, []);
 
-  // Request camera and setup stream
   useEffect(() => {
     let activeStream = null;
 
@@ -150,14 +142,12 @@ export default function InterviewSessionPage() {
     };
   }, [loading, completed, cheated]);
 
-  // Bind webcam stream when video ref is ready
   useEffect(() => {
     if (webcamStream && videoRef.current) {
       videoRef.current.srcObject = webcamStream;
     }
   }, [webcamStream, videoRef]);
 
-  // Initialize MediaPipe FaceLandmarker
   useEffect(() => {
     let active = true;
     const initLandmarker = async () => {
@@ -188,7 +178,6 @@ export default function InterviewSessionPage() {
     };
   }, []);
 
-  // Proctoring handler for MediaPipe results
   const handleProctoringResults = (results) => {
     let currentViolation = null;
 
@@ -268,7 +257,6 @@ export default function InterviewSessionPage() {
     }
   };
 
-  // MediaPipe detection animation loop
   useEffect(() => {
     let animationFrameId = null;
     let lastDetectionTime = 0;
@@ -309,10 +297,8 @@ export default function InterviewSessionPage() {
     };
   }, [webcamStream, completed, cheated]);
 
-  // Speech Recognition State
   const [isListening, setIsListening] = useState(false);
 
-  // Speech Recognition Setup
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
@@ -359,7 +345,6 @@ export default function InterviewSessionPage() {
     }
   };
 
-  // Visibility and Blur Event Listener (Cheat Detection)
   useEffect(() => {
     if (completed || loading || cheated) return;
 
@@ -377,7 +362,7 @@ export default function InterviewSessionPage() {
           setCheated(true);
           toast.error('Penalty triggered: Account locked for 24 hours.', { duration: 6000 });
           api.post('/users/penalty').catch(() => {});
-          
+
           setTimeout(() => {
             localStorage.clear();
             window.location.href = '/login';
@@ -426,14 +411,12 @@ export default function InterviewSessionPage() {
     };
   }, [completed, loading, cheated, isListening]);
 
-  // Timer
   useEffect(() => {
     if (completed || loading || cheated) return;
     const timer = setInterval(() => setTimeElapsed(t => t + 1), 1000);
     return () => clearInterval(timer);
   }, [completed, loading, cheated]);
 
-  // Load interview
   useEffect(() => {
     const loadInterview = async () => {
       try {
@@ -605,8 +588,7 @@ export default function InterviewSessionPage() {
 
   return (
     <div className="min-h-screen bg-[#FAFAFC] flex flex-col font-sans text-slate-900 selection:bg-slate-200">
-      
-      {/* Top Studio Header Bar (MeetingIQ Glassmorphic Style) */}
+
       <header className="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/90 flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-30 shadow-xs">
         <div className="flex items-center gap-3.5">
           <div className="flex items-center gap-2.5">
@@ -627,19 +609,16 @@ export default function InterviewSessionPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Warnings Counter */}
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200/90 bg-slate-50 text-[11px] font-mono text-slate-700 font-medium">
             <span className="text-slate-400">STRIKES:</span>
             <span className="font-semibold text-slate-900">{3 - warnings}/3</span>
           </div>
 
-          {/* Time Elapsed */}
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-50 border border-slate-200/90 text-slate-800 font-mono text-[11px] font-medium">
             <HiOutlineClock className="w-3.5 h-3.5 text-slate-400" />
             <span className="tabular-nums">{formatTime(timeElapsed)}</span>
           </div>
 
-          {/* Progress Indicator */}
           <div className="hidden md:flex items-center gap-2.5 pl-1">
             <span className="text-[11px] font-mono text-slate-500">
               <strong className="text-slate-900 font-bold">{currentIndex}</strong>/{totalQuestions}
@@ -652,7 +631,6 @@ export default function InterviewSessionPage() {
             </div>
           </div>
 
-          {/* End Button */}
           <button
             id="end-interview-btn"
             onClick={handleEndInterview}
@@ -665,14 +643,11 @@ export default function InterviewSessionPage() {
         </div>
       </header>
 
-      {/* Main Studio Arena */}
       <main className="flex-1 max-w-6xl mx-auto w-full p-4 sm:p-6 lg:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          {/* Left Column: Question Prompt & Response Form */}
+
           <div className="lg:col-span-8 space-y-5">
-            
-            {/* Question Prompt Bento Card */}
+
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card relative">
               <div className="flex items-center justify-between gap-4 mb-3">
                 <div className="flex items-center gap-2">
@@ -704,7 +679,6 @@ export default function InterviewSessionPage() {
               </h2>
             </div>
 
-            {/* Answer Input or Feedback View */}
             {!feedback ? (
               <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -717,7 +691,6 @@ export default function InterviewSessionPage() {
                     </span>
                   </div>
 
-                  {/* Speech Dictation Button */}
                   <button
                     type="button"
                     onClick={toggleListening}
@@ -780,7 +753,6 @@ export default function InterviewSessionPage() {
                 </div>
               </div>
             ) : (
-              /* Post-Answer Evaluation Card (MeetingIQ Bento) */
               <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card space-y-5">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div>
@@ -795,7 +767,6 @@ export default function InterviewSessionPage() {
                   </div>
                 </div>
 
-                {/* Score Matrix */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {[
                     { label: 'Accuracy', score: feedback.technicalAccuracy },
@@ -812,7 +783,6 @@ export default function InterviewSessionPage() {
                   ))}
                 </div>
 
-                {/* Strengths & Weaknesses */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {feedback.strengths && (
                     <div className="p-4 rounded-xl border border-emerald-200/80 bg-emerald-50/40 text-slate-800">
@@ -844,7 +814,6 @@ export default function InterviewSessionPage() {
                   </div>
                 )}
 
-                {/* Next Step Action */}
                 <button
                   id="next-question-btn"
                   onClick={handleNextQuestion}
@@ -863,10 +832,8 @@ export default function InterviewSessionPage() {
             )}
           </div>
 
-          {/* Right Column: Voice Synthesizer HUD + Candidate Video */}
           <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
-            
-            {/* Voice Waveform HUD Card */}
+
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-3.5">
               <div className="flex items-center justify-between text-xs pb-1">
                 <span className="font-semibold text-slate-900">Audio Synthesizer</span>
@@ -878,7 +845,6 @@ export default function InterviewSessionPage() {
                 </span>
               </div>
 
-              {/* Sound Waveform Display */}
               <div className="bg-slate-900 rounded-xl h-20 flex items-center justify-center gap-1 px-4 relative overflow-hidden shadow-inner">
                 {isAvatarSpeaking ? (
                   <>
@@ -898,13 +864,12 @@ export default function InterviewSessionPage() {
                     ))}
                   </div>
                 )}
-                
+
                 <span className="absolute bottom-2 right-2.5 font-mono text-[9px] text-slate-500">
                   {isAvatarSpeaking ? 'Web Speech PCM' : 'Standby'}
                 </span>
               </div>
 
-              {/* Persona Metadata */}
               <div className="pt-0.5">
                 <p className="text-xs font-semibold text-slate-900 leading-tight">{personaMeta.title}</p>
                 <p className="text-[11px] text-slate-500 mt-0.5 leading-tight">{personaMeta.subtitle}</p>
@@ -920,7 +885,6 @@ export default function InterviewSessionPage() {
               </button>
             </div>
 
-            {/* Candidate Video Feed Card */}
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-900 flex items-center gap-1.5">
@@ -946,7 +910,6 @@ export default function InterviewSessionPage() {
                       className="w-full h-full object-cover -scale-x-100"
                     />
 
-                    {/* Proctor Alert Overlay */}
                     {proctorWarning && (
                       <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 text-center z-20 border-2 border-red-500/80">
                         <div className="flex flex-col items-center gap-1.5">

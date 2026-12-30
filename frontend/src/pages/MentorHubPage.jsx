@@ -69,8 +69,7 @@ export default function MentorHubPage() {
   return (
     <AppLayout>
       <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Header */}
+
         <div className="pb-2 border-b border-slate-200/80">
           <div className="flex items-center gap-2 mb-1.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-100">
@@ -85,7 +84,6 @@ export default function MentorHubPage() {
           </p>
         </div>
 
-        {/* Stats Row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between text-slate-400 mb-2">
@@ -132,7 +130,6 @@ export default function MentorHubPage() {
           </div>
         </div>
 
-        {/* Tab Controls */}
         <div className="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200/80 max-w-lg">
           <button
             onClick={() => setActiveTab('students')}
@@ -166,15 +163,13 @@ export default function MentorHubPage() {
           </button>
         </div>
 
-        {/* Content Body */}
         {loading ? (
           <div className="flex items-center justify-center py-20 bg-white rounded-2xl border border-slate-200/90">
             <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : (
           <div className="space-y-4">
-            
-            {/* Student Directory Tab */}
+
             {activeTab === 'students' && (
               <div className="space-y-4">
                 <div className="relative max-w-md">
@@ -228,7 +223,6 @@ export default function MentorHubPage() {
               </div>
             )}
 
-            {/* Feedback Tab */}
             {activeTab === 'feedback' && (
               <div className="space-y-3">
                 {feedback.length === 0 ? (
@@ -275,7 +269,6 @@ export default function MentorHubPage() {
               </div>
             )}
 
-            {/* Integrity Violations Tab */}
             {activeTab === 'violations' && (
               <div className="bg-white border border-slate-200/90 rounded-xl overflow-hidden shadow-xs">
                 <table className="w-full text-left border-collapse text-xs">
@@ -316,7 +309,6 @@ export default function MentorHubPage() {
           </div>
         )}
 
-        {/* Profile Inspection Modal */}
         {selectedUser && (
           <div className="fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
             <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-xl shadow-subtle animate-scale-up overflow-hidden">

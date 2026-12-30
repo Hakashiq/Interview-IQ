@@ -1,7 +1,7 @@
 import logging
 from fastapi import APIRouter
 from models.schemas import RecommendationRequest, RecommendationResponse
-from config import get_gemini_model
+from config import get_gemini_model, settings
 from utils import parse_gemini_json
 
 logger = logging.getLogger(__name__)
@@ -19,7 +19,8 @@ def _get_mock_recommendations() -> RecommendationResponse:
             {"week": "Week 2", "topic": "Spring Boot & Security", "focus": "REST APIs, JWT, Spring Data JPA"},
             {"week": "Week 3", "topic": "System Design Fundamentals", "focus": "Load balancers, caching, database design"},
             {"week": "Week 4", "topic": "DSA Problem Solving", "focus": "Arrays, DP, Graph algorithms practice"},
-        ]
+        ],
+        source="heuristic"
     )
 
 
@@ -63,10 +64,11 @@ async def generate_recommendations(request: RecommendationRequest):
         response = model.generate_content(prompt)
         data = parse_gemini_json(response.text)
 
+        data["source"] = "gemini"
         recommendations = RecommendationResponse(**data)
-        logger.info("Successfully generated recommendations via Gemini.")
+        logger.info("Successfully generated recommendations via Gemini (model=%s).", settings.gemini_model)
         return recommendations
 
     except Exception as e:
-        logger.error(f"Gemini recommendation generation failed: {e}", exc_info=True)
+        logger.error(f"Gemini recommendation generation failed (model={settings.gemini_model}): {e}", exc_info=True)
         return _get_mock_recommendations()

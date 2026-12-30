@@ -18,7 +18,7 @@ def make_request(url, method="GET", data=None, headers=None):
     if data is not None and isinstance(data, dict):
         data = json.dumps(data).encode("utf-8")
         headers["Content-Type"] = "application/json"
-    
+
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -37,7 +37,6 @@ def run_tests():
     passed = 0
     total = 0
 
-    # Test 1: AI Service Root / Docs
     total += 1
     status, content = make_request(f"{AI_URL}/docs")
     if status == 200:
@@ -46,7 +45,6 @@ def run_tests():
     else:
         print(f"[FAIL] 1. AI Microservice Docs: status={status}")
 
-    # Test 2: AI Question Generation
     total += 1
     q_payload = {
         "skills": ["Java", "Spring Boot", "System Design"],
@@ -62,7 +60,6 @@ def run_tests():
     else:
         print(f"[FAIL] 2. Question Generation: status={status}, response={content[:100]}")
 
-    # Test 3: AI Answer Evaluation
     total += 1
     eval_payload = {
         "question": "Explain how HashMap handles collisions in Java.",
@@ -79,7 +76,6 @@ def run_tests():
     else:
         print(f"[FAIL] 3. Answer Evaluation: status={status}, response={content[:100]}")
 
-    # Test 4: AI Resume Scorer & Polishing Engine
     total += 1
     resume_payload = {
         "text": "HAK ASHIQ M\nhakashiq@gmail.com | 8870104719 | linkedin.com/in/hakashiq\n\nSKILLS: Java, Spring Boot, React, Python, MySQL, Redis, Docker, Git\n\nPROJECTS:\nInterviewIQ - AI Mock Interview Platform\nRentTech - Vehicle Rental Platform\nBidding Service Backend - Spring Boot Microservices",
@@ -95,7 +91,6 @@ def run_tests():
     else:
         print(f"[FAIL] 4. Resume Scorer: status={status}, response={content[:100]}")
 
-    # Test 5: Backend REST API Question Endpoint / Health
     total += 1
     status, content = make_request(f"{BACKEND_URL}/questions")
     if status == 200:

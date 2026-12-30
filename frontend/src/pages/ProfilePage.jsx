@@ -24,7 +24,6 @@ export default function ProfilePage() {
   const { user } = useAuth();
   const avatarInputRef = useRef(null);
 
-  // Profile fields state
   const [profile, setProfile] = useState({
     fullName: '',
     phone: '',
@@ -38,7 +37,6 @@ export default function ProfilePage() {
   const [profileErrors, setProfileErrors] = useState({});
   const [profileTouched, setProfileTouched] = useState({});
 
-  // Password fields state
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -48,7 +46,6 @@ export default function ProfilePage() {
   const [showCurrentPass, setShowCurrentPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
 
-  // Statistics state
   const [stats, setStats] = useState({ total: 0, avgScore: 0, bestScore: 0 });
   const [savingProfile, setSavingProfile] = useState(false);
   const [importingResume, setImportingResume] = useState(false);
@@ -76,7 +73,6 @@ export default function ProfilePage() {
           : 0;
         setStats({ total, avgScore, bestScore });
       } catch {
-        // Stats unavailable
       }
     };
 
@@ -274,8 +270,7 @@ export default function ProfilePage() {
   return (
     <AppLayout>
       <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Header */}
+
         <div className="pb-2 border-b border-slate-200/80">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[11px] font-mono text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
@@ -291,11 +286,9 @@ export default function ProfilePage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          
-          {/* Left Column: Avatar & Summary */}
+
           <div className="lg:col-span-4 space-y-4">
-            
-            {/* Identity Card */}
+
             <div className="bg-white border border-slate-200/90 rounded-md p-5 text-center shadow-xs space-y-3">
               <div
                 onClick={handleAvatarClick}
@@ -352,7 +345,6 @@ export default function ProfilePage() {
               </button>
             </div>
 
-            {/* Quick Metrics */}
             <div className="bg-white border border-slate-200/90 rounded-md p-4 shadow-xs space-y-2.5">
               <h3 className="text-xs font-semibold text-slate-900 border-b border-slate-100 pb-1.5">
                 Assessment Track Record
@@ -386,10 +378,8 @@ export default function ProfilePage() {
 
           </div>
 
-          {/* Right Column: Profile & Security Forms */}
           <div className="lg:col-span-8 space-y-5">
-            
-            {/* Profile Form */}
+
             <div className="bg-white border border-slate-200/90 rounded-md p-5 shadow-xs space-y-4">
               <div className="border-b border-slate-100 pb-2.5">
                 <h3 className="text-sm font-semibold text-slate-900">Personal &amp; Contact Information</h3>
@@ -487,7 +477,6 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                {/* Portfolios */}
                 <div className="pt-2">
                   <h4 className="text-xs font-semibold text-slate-900 border-b border-slate-100 pb-1.5 mb-2.5 flex items-center gap-1.5">
                     <HiOutlineLink className="w-3.5 h-3.5 text-slate-500" />
@@ -573,7 +562,6 @@ export default function ProfilePage() {
               </form>
             </div>
 
-            {/* Change Password Card */}
             <div className="bg-white border border-slate-200/90 rounded-md p-5 shadow-xs space-y-3.5">
               <div className="border-b border-slate-100 pb-2.5">
                 <h3 className="text-sm font-semibold text-slate-900">Security Credentials</h3>

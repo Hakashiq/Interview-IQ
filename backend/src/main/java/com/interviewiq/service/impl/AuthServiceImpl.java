@@ -127,7 +127,6 @@ public class AuthServiceImpl implements AuthService {
         }
         logger.info("New user registered: {}", user.getEmail());
 
-        // Auto-login after registration
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
         );
@@ -222,7 +221,6 @@ public class AuthServiceImpl implements AuthService {
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
-        // Revoke all refresh tokens for security
         refreshTokenRepository.revokeAllByUserId(user.getId());
 
         logger.info("Password changed for user: {}", email);
